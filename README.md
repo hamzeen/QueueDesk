@@ -2,6 +2,16 @@
 
 QueueDesk is a queue management app for local networks. Spring Boot serves the Angular UI and the API on the same port.
 
+## Technology
+
+- Angular 21.2, standalone components, strict TypeScript
+- Tailwind CSS 4.2
+- Java 21
+- Spring Boot 4.1.4
+- Maven Wrapper
+- PostgreSQL 16
+- Docker Compose
+
 ## Running the app
 
 ### First start after cloning
@@ -44,16 +54,6 @@ npm --prefix frontend start
 ```
 
 Open [http://localhost:4200/display/1](http://localhost:4200/display/1). Edit a label in `frontend/src/app/features/display/display-shell.html` and save. Angular reloads the page automatically and forwards `/api` requests to Spring Boot.
-
-## Technology
-
-- Angular 21.2, standalone components, strict TypeScript
-- Tailwind CSS 4.2
-- Java 21
-- Spring Boot 4.1.4
-- Maven Wrapper
-- PostgreSQL 16
-- Docker Compose
 
 ## Repository layout
 
