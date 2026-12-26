@@ -1,0 +1,11 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "type": "command",
+                "command": "git diff --check --",
+                "timeout": 10
+            }
+        ]
+    }
+}

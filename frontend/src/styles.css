@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* You can add global styles to this file, and also import other style files */
+
+:root {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #102a43;
+  background: #f6f8fb;
+  --queuedesk-blue: #174ea6;
+  --queuedesk-navy: #102a43;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-width: 320px; min-height: 100%; }
+body { min-height: 100dvh; }
+a { color: inherit; }
+
+app-root:has(app-sign-in) > .app-header[data-navigation-shell] {
+  display: none;
+}
+
+app-root > #main-content:has(app-sign-in) {
+  padding: 0;
+}
+
+app-root > #main-content:has(> app-admin) {
+  background: #102e54;
+}
+
+.placeholder, .display-placeholder { max-width: 52rem; margin: 0 auto; border: 1px solid #dbe4ef; border-radius: .75rem; background: #fff; padding: clamp(1.25rem, 4vw, 3rem); }
+.placeholder h1, .display-placeholder h1 { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
+.eyebrow { color: var(--queuedesk-blue); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.display-placeholder { background: #102a43; color: #fff; border-color: #20466f; }

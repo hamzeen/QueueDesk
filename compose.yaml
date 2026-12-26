@@ -1,0 +1,43 @@
+services:
+    postgres:
+        image: postgres:16-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${POSTGRES_DB:-queuedesk}
+            POSTGRES_USER: ${POSTGRES_USER:-queuedesk}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-queuedesk}
+        volumes:
+            - queuedesk-postgres:/var/lib/postgresql/data
+            - ./db/init:/docker-entrypoint-initdb.d:ro
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "pg_isready -U ${POSTGRES_USER:-queuedesk} -d ${POSTGRES_DB:-queuedesk}",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 12
+
+    app:
+        build:
+            context: .
+            dockerfile: backend/Dockerfile
+        restart: unless-stopped
+        environment:
+            SERVER_PORT: ${SERVER_PORT:-8080}
+            DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/queuedesk}
+            DB_USERNAME: ${POSTGRES_USER:-queuedesk}
+            DB_PASSWORD: ${POSTGRES_PASSWORD:-queuedesk}
+            DB_CONNECTION_TIMEOUT: 3000
+            RECEIPT_SECONDS: ${RECEIPT_SECONDS:-60}
+            ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+            OPERATOR_SECRET: ${OPERATOR_SECRET:-change}
+        depends_on:
+            postgres:
+                condition: service_healthy
+        ports:
+            - "${LAN_HTTP_PORT:-8080}:${SERVER_PORT:-8080}"
+
+volumes:
+    queuedesk-postgres:

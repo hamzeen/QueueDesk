@@ -1,0 +1,35 @@
+@if (!customerRoute()) {
+<header class="app-header" data-navigation-shell>
+  <a class="brand" routerLink="/kiosk" aria-label="QueueDesk kiosk" data-app-title><span class="brand-mark" aria-hidden="true">≡</span>QueueDesk</a>
+  <nav class="route-nav" aria-label="Application routes">
+    <a routerLink="/kiosk" routerLinkActive="active">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <rect x="4.75" y="2" width="10.5" height="12.5" rx="1.4" />
+        <rect x="7" y="4.25" width="6" height="6" rx=".5" />
+        <path d="M8.5 12.4h3m-1.5 2.1v3.25m-3.5 0h7" />
+      </svg>
+      <span>Ticket kiosk</span>
+    </a>
+    <a routerLink="/counter/1" [class.active]="staffRoute()" [attr.aria-current]="staffRoute() ? 'location' : null">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <rect x="3" y="4.25" width="14" height="9" rx="1.25" />
+        <path d="M10 13.25v2.5m-3 0h6" />
+      </svg>
+      <span>Staff terminal</span>
+    </a>
+    <a routerLink="/admin" routerLinkActive="active">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <circle cx="10" cy="6.25" r="3" />
+        <path d="M3.75 17v-1A4.25 4.25 0 0 1 8 11.75h4A4.25 4.25 0 0 1 16.25 16v1" />
+      </svg>
+      <span>Admin</span>
+    </a>
+  </nav>
+  <p class="health" [attr.aria-live]="'polite'">
+    @if (healthState() === 'LOADING') { Checking service... }
+    @else if (healthState() === 'UP') { <span class="up">Connected</span> }
+    @else { <span class="down">Service unavailable</span> }
+  </p>
+</header>
+}
+<main id="main-content" [class.fullscreen-main]="customerRoute()" [class.staff-main]="staffRoute()"><router-outlet /></main>

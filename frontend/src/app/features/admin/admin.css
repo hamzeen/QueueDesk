@@ -1,0 +1,75 @@
+:host { display:block; }
+.service-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .875rem;
+}
+.service-status .eyebrow { margin: 0; }
+.open-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 38px;
+  padding: .5rem .75rem;
+  border-radius: 999px;
+  background: #164653;
+  color: #8deac9;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.open-badge .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.admin-shell { min-height:calc(100dvh - 86px); margin:calc(-1 * clamp(1rem,3vw,2.5rem)); padding:clamp(1rem,3vw,2.5rem); background:#102e54; color:#eef5ff; }
+.admin-heading { display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1.25rem; }
+.admin-heading h1 { margin:.15rem 0 0;font-size:clamp(1.5rem,3vw,2.25rem); }.admin-heading .eyebrow { color:#8fc5ff; }
+.add-form input,.counter-row input { width:100%;min-height:44px;border:1px solid #557493;border-radius:.45rem;padding:.65rem;margin:.4rem 0 .75rem;background:#102e54;color:#fff; }
+.add-form label { display:block;font-weight:700; }
+.primary,button { min-height:44px;border:1px solid #557493;border-radius:.45rem;background:#1a3e67;color:#eef5ff;padding:.65rem .9rem;font-weight:700; }
+.primary { width:100%;background:#5b7cfa;border-color:#5b7cfa;color:#fff; }.primary:disabled,button:disabled { opacity:.55;cursor:not-allowed; }
+.summary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.75rem,2vw,1.25rem);margin-bottom:1.25rem; }
+.summary div { min-height:112px;background:#1a3e67;border:1px solid #45627f;border-radius:.75rem;padding:1.25rem;color:#aebfd5; }.summary strong { display:block;font-size:clamp(2rem,4vw,3rem);line-height:1;color:#fff;margin-bottom:.5rem; }
+.admin-grid { display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.85fr);gap:clamp(.75rem,2vw,1.25rem); }
+.admin-grid section,.admin-grid aside { background:#102e54;border:1px solid #45627f;border-radius:.75rem;padding:clamp(1rem,2vw,1.5rem); }.admin-grid h2 { margin:0 0 1rem; }
+.section-heading { display:flex;justify-content:space-between;align-items:center; }.add-form { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:end;margin-bottom:.75rem; }.add-form label { grid-column:1/-1;color:#b9c8da; }.add-form input { margin:0; }
+.counter-row,.ticket-row { display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem;align-items:center;padding:.85rem 0;border-top:1px solid #385678; }.ticket-row { grid-template-columns:minmax(0,1fr) auto; }.counter-details,.ticket-row div { display:flex;flex-direction:column;min-width:0; }.counter-row span,.ticket-row span { color:#aebfd5;font-size:.875rem; }.counter-row strong,.ticket-row strong { font-size:1.15rem;overflow-wrap:anywhere; }
+.counter-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+.display-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  border-radius: 999px;
+  padding: .2rem .625rem;
+  background: #1a385a;
+  color: #bfd3ec;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.display-link:hover { background: #254d79; }
+.display-link:focus-visible { outline: 2px solid #83aaff; outline-offset: 2px; }
+.error { color:#ffb4ab; }
+.success { color:#9ce6c1; border:1px solid #31547d; border-radius:.55rem; background:#173458; padding:.75rem 1rem; }
+@media(max-width:900px){.admin-grid{grid-template-columns:1fr}.summary{gap:.75rem}.counter-row{grid-template-columns:minmax(0,1fr) auto}.counter-row button:last-child{grid-column:1/-1}.add-form{grid-template-columns:1fr}.add-form button{width:100%}}
+@media(max-width:560px){.admin-shell{margin:0;padding:.75rem}.admin-heading{align-items:flex-start;flex-wrap:wrap}.admin-heading>div{flex:1 1 calc(100% - 80px)}.summary{grid-template-columns:1fr}.summary div{min-height:86px}.counter-row,.ticket-row{grid-template-columns:1fr}.counter-row button,.ticket-row button{width:100%;margin:0}.ticket-row span{overflow-wrap:anywhere}}
+.sign-out,
+.rename-counter,
+.counter-toggle {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+}

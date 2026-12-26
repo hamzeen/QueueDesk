@@ -1,0 +1,54 @@
+<section class="kiosk-card" aria-labelledby="kiosk-title">
+  @if (!connected() && !snapshot()) {
+    <p role="status">Connecting to QueueDesk...</p>
+  } @else if (receipt(); as result) {
+    <div class="receipt" aria-live="polite">
+      <div class="ticket-icon receipt-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7Zm4 2v2m0 4v2m4-8v2m0 4v2m4-8v2m0 4v2" />
+        </svg>
+      </div>
+      @if (result.outcome === 'ISSUED') {
+        <p class="eyebrow">Your ticket number</p>
+        <h1 id="kiosk-title">{{ result.ticketNumber }}</h1>
+        <p>Take a photo or write down your ticket number.</p>
+        <p>Watch the counter displays for its call.</p>
+      } @else if (result.outcome === 'EXISTING_ACTIVE') {
+        <p class="eyebrow">Existing ticket</p>
+        <h1 id="kiosk-title">{{ result.ticketNumber }}</h1>
+        <p>{{ result.status === 'SERVING' ? 'This ticket is currently being served.' : result.status === 'CALLED' ? 'This ticket has been called. Please proceed to the counter.' : 'This ticket is already waiting.' }}</p>
+      } @else {
+        <p class="eyebrow">Recently cancelled ticket</p>
+        <h1 id="kiosk-title">{{ result.ticketNumber }}</h1>
+        <p>Please speak to a staff member to reinstate this ticket.</p>
+      }
+      <button type="button" class="primary" (click)="done()">Done</button>
+    </div>
+  } @else {
+    <div class="ticket-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false">
+        <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7Zm4 2v2m0 4v2m4-8v2m0 4v2m4-8v2m0 4v2" />
+      </svg>
+    </div>
+    <h1 id="kiosk-title">Welcome</h1>
+    <p class="welcome-copy">Get a queue number to be served.</p>
+    @if (stale()) { <p class="error" role="alert">Disconnected. Ticket requests are disabled while QueueDesk reconnects.</p> }
+    <label for="mobile">Mobile number</label>
+    <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel"
+           [value]="mobile()" (input)="mobile.set($any($event.target).value)"
+           [disabled]="submitting() || stale()" aria-describedby="mobile-help mobile-error"
+           placeholder="07X XXX XXXX">
+    <small id="mobile-help">Used for verification at the counter.</small>
+    @if (error()) { <p id="mobile-error" class="error" role="alert">{{ error() }}</p> }
+    <button type="button" class="primary" (click)="submit()"
+            [disabled]="submitting() || stale() || (snapshot()?.counters ?? []).every(c => !c.enabled)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7Z" /></svg>
+      {{ submitting() ? 'Getting ticket...' : 'Get a ticket' }}
+    </button>
+    @if ((snapshot()?.counters ?? []).every(c => !c.enabled)) { <p class="error" role="status">Service is currently unavailable. No counters are open.</p> }
+    <div class="counts" aria-label="Queue counts">
+      <span><strong>{{ snapshot()?.waitingCount ?? 0 }}</strong> customers waiting</span>
+      <span><strong>{{ (snapshot()?.counters ?? []).filter(c => c.enabled).length }}</strong> open counters</span>
+    </div>
+  }
+</section>

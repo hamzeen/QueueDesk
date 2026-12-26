@@ -1,0 +1,56 @@
+:host { display:block; min-height:100dvh; }
+.app-header { min-height:86px; display:grid; grid-template-columns:220px minmax(0,1fr) auto; align-items:center; gap:1.25rem; padding:.75rem clamp(1rem,3vw,2.5rem); background:#102e54; color:#eef5ff; border-bottom:1px solid #4b6482; }
+.brand { display:inline-flex; align-items:center; gap:.75rem; color:#fff; font-size:1.35rem; font-weight:800; text-decoration:none; }.brand-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:.55rem; background:#5b7cfa; font-size:1.25rem; }
+.route-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-self:stretch; }
+.route-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 56px;
+  color: #cddaf0;
+  text-align: center;
+  text-decoration: none;
+  border-radius: .55rem;
+}
+.route-nav svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route-nav a.active { color:#fff; background:#1a3e67; }
+.route-nav a:hover { color:#fff; }
+.health { margin:0; color:#9ce6c1; font-size:.875rem; white-space:nowrap; }
+.health .up {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-inline: .625rem;
+  border-radius: 999px;
+  background: #173f42;
+  font-size: .75rem;
+  font-weight: 600;
+}
+main { min-height:calc(100dvh - 86px); padding:clamp(1rem,3vw,2.5rem); background:#f5f7fb; }
+main.fullscreen-main { min-height:100dvh; padding:0; background:#102e54; }
+main.staff-main { min-height:calc(100dvh - 86px); padding:clamp(1.25rem,3vw,2.5rem); background:#102e54; }
+:focus-visible { outline:3px solid #83aaff; outline-offset:3px; }
+@media(max-width:900px){.app-header{grid-template-columns:1fr auto; min-height:auto}.route-nav{grid-column:1/-1; grid-row:2; width:100%; order:3}.health{grid-column:2;grid-row:1}.route-nav a{min-height:48px}}
+@media(max-width:560px){.app-header{padding:.65rem}.brand{font-size:1.1rem}.brand-mark{width:40px;height:40px}.route-nav a{font-size:.875rem}.route-nav svg{width:1rem;height:1rem}.health{font-size:.75rem}main{padding:.75rem}main.staff-main{padding:.75rem}}
+@media (min-width: 761px) {
+  :host:has(> main.staff-main) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+  main.staff-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+}

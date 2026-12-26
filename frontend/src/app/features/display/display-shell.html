@@ -1,0 +1,37 @@
+<section class="display-screen" aria-live="polite">
+  @if (stale()) {
+    <h1>Reconnecting</h1>
+  } @else {
+    @for (counter of snapshot()?.counters ?? []; track counter.id) {
+      @if (counter.id === displayId) {
+        @if (!counter.enabled) {
+          <div class="closed-counter"><h1>{{ counter.name }}</h1><p class="closed">Counter Closed</p></div>
+        } @else {
+          <h1>{{ counter.name }}</h1>
+          @if (counter.status === 'CALLED') {
+            <p class="cue">Please proceed</p><p class="ticket">{{ counter.currentTicket }}</p>
+          } @else if (counter.status === 'SERVING') {
+            <p class="cue">Now serving</p><p class="ticket">{{ counter.currentTicket }}</p>
+          } @else {
+            <p class="cue">Counter Open</p>
+            <p class="available-guidance">Idle</p>
+          }
+          <div class="next">
+            @if (snapshot()?.waitingCount === 0) {
+              <p>You can be first in line!</p>
+              <p>Take a ticket at the kiosk to get started.</p>
+            } @else {
+              <p>Next in Queue</p>
+              <div>
+                @for (ticket of snapshot()?.waiting?.slice(0,3) ?? []; track ticket.ticketNumber) {
+                  <span>{{ ticket.ticketNumber }}</span>
+                }
+              </div>
+              <p>{{ snapshot()?.waitingCount }} customers waiting</p>
+            }
+          </div>
+        }
+      }
+    } @empty { <p>Loading counter information...</p> }
+  }
+</section>

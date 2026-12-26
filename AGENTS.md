@@ -1,0 +1,30 @@
+# AI-native project workflow
+
+## Task workflow
+
+1. Before implementation, state the outcome, acceptance criteria, assumptions, and a small plan.
+2. Present the implementation scope and test plan for manual approval before editing application code, configuration, or data schemas.
+3. Use `aidlc-feature` for feature delivery, `tdd` for behavior changes, and `defect-resolution` for bug investigation and regression fixes.
+4. Follow red-green-refactor: add a failing test, implement the minimum change, run it, then refactor.
+5. Request approval before expanding scope, changing public contracts or APIs, modifying shared schemas, or introducing new dependencies.
+6. Delegate independent review to `Reviewer`; do not modify files during review.
+7. Complete only after focused tests, lint/format checks, builds, migrations verification, and diff verification where applicable.
+8. Obtain explicit approval before merge, deployment, destructive operations, or irreversible database changes.
+
+## Project conventions
+
+- This is an Angular, Spring Boot, and PostgreSQL monorepo.
+- Discover and preserve the repository's package/module layout instead of assuming a fixed directory name.
+- Angular conventions live in `.github/instructions/angular.instructions.md`.
+- Spring Boot and API conventions live in `.github/instructions/spring-boot.instructions.md`.
+- PostgreSQL and migration conventions live in `.github/instructions/postgresql.instructions.md`.
+- Keep frontend, backend, shared contracts, and database changes aligned when an end-to-end feature crosses boundaries.
+- Keep implementation minimal and avoid unrelated cleanup or business-feature work.
+
+## Verification policy
+
+- Run the most focused test for the changed behavior first.
+- Then run the relevant module checks and the repository quality gates.
+- Record exact commands and results.
+- Report skipped, unavailable, or environment-dependent verification rather than overstating completion.
+- Never treat a passing compile or build alone as sufficient behavior verification.
