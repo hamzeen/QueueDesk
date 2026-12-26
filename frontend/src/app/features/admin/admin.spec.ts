@@ -8,6 +8,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { QueueStateService } from '../../core/api/queue-state';
 import { Admin } from './admin';
@@ -17,8 +18,10 @@ describe('Admin', () => {
   let http: HttpTestingController;
   let sessionRequest: TestRequest;
   let page: HTMLElement;
+  const snapshot = signal<{ version: number } | null>(null);
 
   beforeEach(async () => {
+    snapshot.set(null);
     await TestBed.configureTestingModule({
       imports: [Admin],
       providers: [
@@ -28,6 +31,7 @@ describe('Admin', () => {
         {
           provide: QueueStateService,
           useValue: {
+            snapshot,
             stale: signal(false),
             connect: () => undefined,
             disconnect: () => undefined,
@@ -38,13 +42,104 @@ describe('Admin', () => {
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
+    createAdmin();
+  });
+
+  function createAdmin() {
     fixture = TestBed.createComponent(Admin);
     fixture.detectChanges();
     sessionRequest = http.expectOne('/api/auth/session');
     page = fixture.nativeElement;
-  });
+  }
 
   afterEach(() => http.verify());
+
+  it('keeps the eligible count visible and the full list expandable across queue updates', () => {
+    const ticket = (id: number) => ({
+      id,
+      ticketNumber: 'A00' + id,
+      counterName: 'Desk',
+      reinstatableUntil: new Date(Date.now() + 60000).toISOString(),
+    });
+    function load(version: number, ids: number[]) {
+      http.expectOne('/api/admin/state').flush({
+        snapshot: { version, counters: [] },
+        reinstatableTickets: ids.map(ticket),
+      });
+      fixture.detectChanges();
+    }
+
+    sessionRequest.flush({ role: 'ADMIN' });
+    load(1, []);
+    const panel = page.querySelector<HTMLDetailsElement>('aside details')!;
+    const header = panel.querySelector('summary')!;
+    expect(panel.open).toBe(false);
+    expect(header.textContent).toContain('No eligible tickets');
+    expect(header.querySelector('.ticket-count')?.textContent).toBe('0');
+
+    snapshot.set({ version: 2 });
+    fixture.detectChanges();
+    load(2, [1, 2, 3, 4]);
+    expect(header.textContent).toContain('4 eligible tickets');
+    expect(panel.open).toBe(false);
+    header.click();
+    expect(panel.open).toBe(true);
+    expect(panel.querySelectorAll('.ticket-row')).toHaveLength(4);
+    panel.querySelector('button')!.click();
+    http.expectOne({ method: 'POST', url: '/api/admin/tickets/1/reinstate' }).flush({});
+    load(3, [2]);
+    expect(panel.open).toBe(true);
+    expect(header.textContent).toContain('1 eligible ticket');
+    expect(header.querySelector('.ticket-count')?.textContent).toBe('1');
+    expect(panel.querySelector('.ticket-row')?.textContent).toContain('A002');
+    header.click();
+    expect(panel.open).toBe(false);
+  });
+
+  it('refreshes eligibility when a queue update arrives during the initial load', () => {
+    sessionRequest.flush({ role: 'ADMIN' });
+    snapshot.set({ version: 2 });
+    fixture.detectChanges();
+    http
+      .expectOne('/api/admin/state')
+      .flush({ snapshot: { version: 1, counters: [] }, reinstatableTickets: [] });
+    fixture.detectChanges();
+    http
+      .expectOne('/api/admin/state')
+      .flush({ snapshot: { version: 2, counters: [] }, reinstatableTickets: [] });
+    fixture.detectChanges();
+    expect(page.querySelector('.ticket-count')?.textContent).toBe('0');
+  });
+
+  it('removes expired tickets from the collapsed badge without opening the panel', () => {
+    fixture.destroy();
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      createAdmin();
+      sessionRequest.flush({ role: 'ADMIN' });
+      http.expectOne('/api/admin/state').flush({
+        snapshot: { counters: [] },
+        reinstatableTickets: [
+          {
+            id: 1,
+            ticketNumber: 'A001',
+            reinstatableUntil: new Date(Date.now() + 1000).toISOString(),
+          },
+        ],
+      });
+      fixture.detectChanges();
+      const panel = page.querySelector<HTMLDetailsElement>('aside details')!;
+      expect(panel.querySelector('.ticket-count')?.textContent).toBe('1');
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(panel.open).toBe(false);
+      expect(panel.querySelector('.ticket-count')?.textContent).toBe('0');
+      expect(panel.querySelector('.ticket-row')).toBeNull();
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
+  });
 
   it('signs out using the accessible icon-only header button', () => {
     sessionRequest.flush({ role: 'ADMIN' });

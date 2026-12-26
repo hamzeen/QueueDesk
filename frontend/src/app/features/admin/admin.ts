@@ -1,9 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { QueueStateService, QueueSnapshot } from '../../core/api/queue-state';
 import { SignIn } from '../../shared/sign-in/sign-in';
+
+import { ReinstatePanel } from './reinstate-panel';
 
 export interface ReinstatableTicket {
   id: number;
@@ -22,7 +25,7 @@ interface AdminState {
 
 @Component({
   selector: 'app-admin',
-  imports: [FormsModule, RouterLink, SignIn],
+  imports: [FormsModule, RouterLink, SignIn, ReinstatePanel],
   templateUrl: './admin-shell.html',
   styleUrl: './admin.css',
 })
@@ -39,7 +42,20 @@ export class Admin implements OnInit {
   protected readonly editingName = signal<{ id: number; name: string } | null>(null);
   protected readonly success = signal('');
   protected readonly stale = this.state.stale;
+  private readonly adminVersion = computed(() => this.adminState()?.snapshot.version);
+  private stateRequest?: Subscription;
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    // Public queue updates carry the version, but only the admin endpoint lists no-shows.
+    effect(() => {
+      const latest = this.state.snapshot();
+      const version = this.adminVersion();
+      if (latest && version !== undefined && latest.version > version && !this.busy()) {
+        this.load();
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.state.connect();
@@ -53,6 +69,7 @@ export class Admin implements OnInit {
       },
     });
     this.destroyRef.onDestroy(() => {
+      this.stateRequest?.unsubscribe();
       this.state.disconnect();
       if (this.countdownTimer) clearInterval(this.countdownTimer);
     });
@@ -68,6 +85,7 @@ export class Admin implements OnInit {
     this.state.ensureCsrf().subscribe({
       next: (csrfToken) => {
         this.http.post('/api/auth/logout', {}, { headers: { 'X-XSRF-TOKEN': csrfToken } }).subscribe(() => {
+          this.stateRequest?.unsubscribe();
           this.authenticated.set(false);
           this.adminState.set(null);
         });
@@ -76,7 +94,8 @@ export class Admin implements OnInit {
   }
 
   load(): void {
-    this.http.get<AdminState>('/api/admin/state').subscribe({
+    this.stateRequest?.unsubscribe();
+    this.stateRequest = this.http.get<AdminState>('/api/admin/state').subscribe({
       next: (state) => {
         const now = Date.now();
         const tickets = state.reinstatableTickets

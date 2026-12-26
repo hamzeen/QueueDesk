@@ -97,14 +97,17 @@
             </article>
           }
         </section>
-        <aside aria-labelledby="reinstatable-title">
-          <h2 id="reinstatable-title">Reinstatable tickets</h2>
-          @for (ticket of admin.reinstatableTickets; track ticket.id) {
-            <article class="ticket-row">
-              <div><strong>{{ ticket.ticketNumber }}</strong><span>{{ ticket.counterName }} · {{ remainingLabel(ticket) }}</span></div>
-              <button type="button" [disabled]="busy() || stale() || ticket.remainingSeconds <= 0" (click)="reinstate(ticket.id)">Reinstate</button>
-            </article>
-          } @empty { <p>No tickets eligible for reinstatement.</p> }
+        <aside aria-label="Reinstate tickets">
+          <app-reinstate-panel [count]="admin.reinstatableTickets.length">
+            @for (ticket of admin.reinstatableTickets; track ticket.id) {
+              <article class="ticket-row">
+                <div><strong>{{ ticket.ticketNumber }}</strong><span>{{ ticket.counterName }} · {{ remainingLabel(ticket) }}</span></div>
+                <button type="button" [disabled]="busy() || stale() || ticket.remainingSeconds <= 0" (click)="reinstate(ticket.id)">Reinstate</button>
+              </article>
+            } @empty {
+              <p>No-show tickets can be reinstated within 30 minutes of cancellation.</p>
+            }
+          </app-reinstate-panel>
         </aside>
       </div>
     } @else { <p role="status">Loading administration...</p> }
