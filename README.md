@@ -22,8 +22,7 @@ Install Node.js 24, npm 11, JDK 21 and Docker with Compose. Start Docker, then r
 cp -n .env.example .env
 # For staff access, set ADMIN_PASSWORD_HASH and OPERATOR_SECRET in .env now.
 
-npm --prefix frontend ci
-npm --prefix frontend run build
+npm --prefix frontend run build:fresh
 cp -R frontend/dist/frontend/browser/. backend/src/main/resources/static/
 ./backend/mvnw -f backend/pom.xml -DskipTests package
 docker compose up -d --build
@@ -41,11 +40,11 @@ Spring Boot serves Angular from the JAR’s `static/` folder.
 docker compose up -d
 ```
 
-After code changes, repeat the first-start commands starting at `npm --prefix frontend ci`.
+For a clean rebuild, repeat the first-start steps from `npm --prefix frontend run build:fresh`. For a routine rebuild with dependencies installed, use `npm --prefix frontend run build` instead, then continue from the copy step.
 
 View logs with `docker compose logs --tail=100`. Stop with `docker compose down` to keep the data.
 
-### Local development (Angular live reload)
+### Local frontend development — Angular live reload
 
 Keep Spring Boot running on port 8080. In a second terminal, start Angular from the repository root.
 
@@ -53,7 +52,9 @@ Keep Spring Boot running on port 8080. In a second terminal, start Angular from 
 npm --prefix frontend start
 ```
 
-Open [http://localhost:4200/display/1](http://localhost:4200/display/1). Edit a label in `frontend/src/app/features/display/display-shell.html` and save. Angular reloads the page automatically and forwards `/api` requests to Spring Boot.
+Open [http://localhost:4200/display/1](http://localhost:4200/display/1). Edit any frontend source file and save it. Angular reloads the page automatically.
+
+*The Angular dev server forwards `/api` requests to Spring Boot on port 8080.*
 
 ## Repository layout
 
