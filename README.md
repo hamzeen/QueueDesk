@@ -1,6 +1,49 @@
-# QueueDesk monorepo scaffold
+# QueueDesk
 
-QueueDesk is a single-origin Angular and Spring Boot scaffold for local-LAN on-premises use. This step contains no queue business logic.
+QueueDesk is a queue management app for local networks. Spring Boot serves the Angular UI and the API on the same port.
+
+## Running the app
+
+### First start after cloning
+
+Install Node.js 24, npm 11, JDK 21 and Docker with Compose. Start Docker, then run these commands one at a time from the repository root.
+
+```sh
+cp -n .env.example .env
+# For staff access, set ADMIN_PASSWORD_HASH and OPERATOR_SECRET in .env now.
+
+npm --prefix frontend ci
+npm --prefix frontend run build
+cp -R frontend/dist/frontend/browser/. backend/src/main/resources/static/
+./backend/mvnw -f backend/pom.xml -DskipTests package
+docker compose up -d --build
+```
+
+- **Backend and Angular UI** — [http://localhost:8080](http://localhost:8080)
+- **Database** (Docker network only) — `jdbc:postgresql://postgres:5432/queuedesk`
+- **LAN** — use the host’s IP, e.g. `http://192.168.1.50:8080`
+
+Spring Boot serves Angular from the JAR’s `static/` folder.
+
+### Restart
+
+```sh
+docker compose up -d
+```
+
+After code changes, repeat the first-start commands starting at `npm --prefix frontend ci`.
+
+View logs with `docker compose logs --tail=100`. Stop with `docker compose down` to keep the data.
+
+### Local development (Angular live reload)
+
+Keep Spring Boot running on port 8080. In a second terminal, start Angular from the repository root.
+
+```sh
+npm --prefix frontend start
+```
+
+Open [http://localhost:4200/display/1](http://localhost:4200/display/1). Edit a label in `frontend/src/app/features/display/display-shell.html` and save. Angular reloads the page automatically and forwards `/api` requests to Spring Boot.
 
 ## Technology
 
@@ -19,80 +62,24 @@ QueueDesk is a single-origin Angular and Spring Boot scaffold for local-LAN on-p
 - `db/init/` plain PostgreSQL initialization SQL
 - `compose.yaml` packaged application and database services
 
-## Local prerequisites
-
-- Node.js 24 and npm 11
-- JDK 21
-- Docker Desktop or Docker Engine with Compose
-
-## Development
-
-1. Copy environment placeholders:
-
-    ```sh
-    cp .env.example .env
-    ```
-
-2. Start PostgreSQL:
-
-    ```sh
-    docker compose up -d postgres
-    ```
-
-3. Start the backend:
-
-    ```sh
-    DB_URL=jdbc:postgresql://localhost:5432/queuedesk DB_USERNAME=queuedesk DB_PASSWORD=change-me-local ./backend/mvnw -f backend/pom.xml spring-boot:run
-    ```
-
-4. Start Angular with the `/api` proxy:
-
-    ```sh
-    cd frontend && npm ci && npm start
-    ```
-
-## Verification
-
-```sh
-cd frontend
-npm test -- --watch=false
-npm run build
-cd ../backend
-./mvnw test
-./mvnw verify
-cd ..
-docker compose config
-```
-
-## Packaged deployment
-
-```sh
-docker compose up --build -d
-docker compose ps
-docker compose logs --tail=100
-```
-
-Open `http://localhost:8080` on the host. From another LAN browser, use the host's reserved local IP, for example `http://192.168.1.50:8080`, if the LAN firewall permits the port.
-
-Stop containers without deleting data:
-
-```sh
-docker compose down
-```
-
-A reset that removes the named volume is destructive and is not a normal restart:
-
-```sh
-docker compose down -v
-```
-
 ## Database initialization
+
+**Reset only:** `docker compose down -v` deletes the database volume and all queue data.
 
 The official PostgreSQL image runs `db/init/*.sql` only for a fresh named volume. Ordinary restarts retain `queuedesk-postgres`. Existing databases must receive changed SQL explicitly; there is no migration framework or automatic Hibernate schema mutation.
 
 ## Health contract
 
 `GET /api/health` returns HTTP 200 with `{"status":"UP","database":"UP"}` when a lightweight PostgreSQL query succeeds. It returns HTTP 503 with `{"status":"DOWN","database":"DOWN"}` if the database is unavailable. No credentials or database details are returned.
+
+## Verification (optional)
+
+```sh
+npm --prefix frontend test -- --watch=false
+npm --prefix frontend run build
+./backend/mvnw -f backend/pom.xml verify
+docker compose config --quiet
+```
 
 ## Offline runtime
 
