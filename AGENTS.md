@@ -11,6 +11,13 @@
 7. Complete only after focused tests, lint/format checks, builds, migrations verification, and diff verification where applicable.
 8. Obtain explicit approval before merge, deployment, destructive operations, or irreversible database changes.
 
+## Version Control
+
+- Never commit or push automatically. Finishing a feature, fixing a defect, or passing checks grants no publication approval.
+- Require explicit user approval for each operation and its scope. “Push the changes” authorizes committing and pushing the current task only. “Commit locally” authorizes only a local commit.
+- For publication requests, use [commit-push](.github/skills/commit-push/SKILL.md). If your agent (Codex, Claude Code, or Copilot) cannot discover the skill, read that file directly and follow it before acting.
+- Never force-push or bypass Git hooks. All existing review, verification, merge, deployment, and destructive-operation approval gates still apply.
+
 ## Project conventions
 
 - This is an Angular, Spring Boot, and PostgreSQL monorepo.
