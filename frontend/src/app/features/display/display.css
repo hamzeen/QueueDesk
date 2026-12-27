@@ -1,9 +1,37 @@
-:host { display:block; width:100%; min-height:100dvh; }.display-screen { width:100%; min-height:100dvh; margin:0; background:#102e54; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:clamp(1.5rem,4vw,4rem); overflow:hidden; }.display-screen h1 { text-transform:uppercase; letter-spacing:.08em; margin:0 0 clamp(1rem,3vw,2.5rem); }.cue { font-size:clamp(1.5rem,4vw,3rem); margin:.25rem 0 .75rem; }
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100dvh;
+}
+.display-screen {
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  background: #102e54;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(1.5rem, 4vw, 4rem);
+  overflow: hidden;
+}
+.display-screen h1 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 clamp(1rem, 3vw, 2.5rem);
+}
+.cue {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  margin: 0.25rem 0 0.75rem;
+}
 
-.ticket, .available-guidance {
+.ticket,
+.available-guidance {
   --ticket-font-size: clamp(5rem, 18vw, 12rem);
-  --ticket-line-height: .9;
-  margin: .5rem 0 2rem;
+  --ticket-line-height: 0.9;
+  margin: 0.5rem 0 2rem;
 }
 
 .ticket {
@@ -19,5 +47,70 @@
   font-size: clamp(1.25rem, 3vw, 2.25rem);
 }
 
-.closed-counter { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; }.closed-counter h1 { font-size:clamp(2.5rem,5vw,4.5rem); }.closed { font-size:clamp(3rem,8vw,7rem); font-weight:800; margin:clamp(.5rem,4vh,3rem) 0 0; }.next { width:min(760px,100%); border-top:1px solid #87a0bd; margin-top:clamp(1rem,4vh,3rem); padding-top:clamp(.75rem,2vh,1.5rem); }.next div { display:flex; justify-content:center; gap:clamp(1rem,5vw,4rem); }.next span { font-size:clamp(1.5rem,5vw,3rem); font-weight:800; }
-@media(max-width:560px){.display-screen{padding:1rem}.next div{gap:.75rem;flex-wrap:wrap}.next span{font-size:clamp(1.5rem,8vw,2.25rem)}}
+.ready {
+  justify-items: center;
+  gap: clamp(1rem, 4vh, 3rem);
+  color: #70d3b7;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 600;
+}
+
+.ready svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.empty-queue {
+  margin: 0 0 0.5em;
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+  font-weight: 500;
+}
+
+.kiosk-guidance {
+  margin: 0;
+  color: #b6c7dc;
+  font-size: clamp(1.125rem, 2.25vw, 1.75rem);
+}
+
+.closed-counter {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.closed-counter h1 {
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+}
+.closed {
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 800;
+  margin: clamp(0.5rem, 4vh, 3rem) 0 0;
+}
+.next {
+  width: min(760px, 100%);
+  border-top: 1px solid #87a0bd;
+  margin-top: clamp(1rem, 4vh, 3rem);
+  padding-top: clamp(0.75rem, 2vh, 1.5rem);
+}
+.next div {
+  display: flex;
+  justify-content: center;
+  gap: clamp(1rem, 5vw, 4rem);
+}
+.next span {
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  font-weight: 800;
+}
+@media (max-width: 560px) {
+  .display-screen {
+    padding: 1rem;
+  }
+  .next div {
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .next span {
+    font-size: clamp(1.5rem, 8vw, 2.25rem);
+  }
+}

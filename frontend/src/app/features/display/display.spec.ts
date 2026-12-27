@@ -31,14 +31,18 @@ describe('Display', () => {
     expect(component).toBeTruthy();
   });
 
-  function showCounter(status: 'AVAILABLE' | 'SERVING', currentTicket: string | null): HTMLElement {
+  function showCounter(
+    status: 'AVAILABLE' | 'SERVING' | 'CALLED',
+    currentTicket: string | null,
+    waiting = [{ ticketNumber: 'A002' }, { ticketNumber: 'A003' }],
+  ): HTMLElement {
     const state = TestBed.inject(QueueStateService);
     state.stale.set(false);
     state.snapshot.set({
       version: 1,
       businessDate: '2026-12-23',
       serverTime: '2026-12-23T12:00:00Z',
-      waiting: [{ ticketNumber: 'A002' }, { ticketNumber: 'A003' }],
+      waiting,
       counters: [
         {
           id: 1,
@@ -49,7 +53,7 @@ describe('Display', () => {
           callRevision: 0,
         },
       ],
-      waitingCount: 2,
+      waitingCount: waiting.length,
       atCountersCount: status === 'SERVING' ? 1 : 0,
       completedCount: 0,
     });
@@ -58,25 +62,33 @@ describe('Display', () => {
     return fixture.nativeElement;
   }
 
-  it('invites the first customer to take a ticket only while the queue is empty', () => {
-    const element = showCounter('AVAILABLE', null);
-    const state = TestBed.inject(QueueStateService);
-    const queued = state.snapshot()!;
-    state.snapshot.set({ ...queued, waiting: [], waitingCount: 0 });
-    fixture.detectChanges();
+  const instruction = 'Take a ticket at the kiosk to get started.';
 
-    const footer = element.querySelector('.next')!;
-    expect(footer.textContent).toContain('You can be first in line!');
-    expect(footer.textContent).toContain('Take a ticket at the kiosk to get started.');
-    expect(footer.textContent).not.toContain('Next in Queue');
-    expect(footer.textContent).not.toContain('0 customers waiting');
+  it.each(['CALLED', 'SERVING'] as const)(
+    'keeps the %s ticket prominent when nobody is waiting',
+    (status) => {
+      const element = showCounter(status, 'A001', []);
+      expect(element.querySelector('.ticket')?.textContent?.trim()).toBe('A001');
+      expect(element.querySelector('.next p')?.textContent?.trim()).toBe('No customers waiting');
+      expect(element.querySelector('.kiosk-guidance')?.textContent?.trim()).toBe(instruction);
+    },
+  );
 
-    state.snapshot.set(queued);
-    fixture.detectChanges();
-    expect(footer.textContent).toContain('Next in Queue');
-    expect(footer.textContent).toContain('A002');
-    expect(footer.textContent).toContain('2 customers waiting');
-    expect(footer.textContent).not.toContain('You can be first in line!');
+  it('clears the last ticket and shows only kiosk guidance below the ready state', () => {
+    const element = showCounter('SERVING', 'A001', []);
+    expect(element.textContent).toContain('A001');
+
+    showCounter('AVAILABLE', null, []);
+    expect(element.textContent).not.toContain('A001');
+    expect(element.textContent).not.toContain('Now serving');
+    expect(element.querySelector('.available-guidance')?.textContent?.trim()).toBe(
+      'Ready to serve',
+    );
+    expect(element.querySelector('.next')?.textContent?.trim()).toBe(instruction);
+
+    showCounter('AVAILABLE', null);
+    expect(element.querySelector('.next')?.textContent).toContain('A002');
+    expect(element.querySelector('.kiosk-guidance')).toBeNull();
   });
 
   it('shows Idle below Counter Open when the counter is available', () => {

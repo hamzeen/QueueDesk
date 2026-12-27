@@ -5,25 +5,49 @@
     @for (counter of snapshot()?.counters ?? []; track counter.id) {
       @if (counter.id === displayId) {
         @if (!counter.enabled) {
-          <div class="closed-counter"><h1>{{ counter.name }}</h1><p class="closed">Counter Closed</p></div>
+          <div class="closed-counter">
+            <h1>{{ counter.name }}</h1>
+            <p class="closed">Counter Closed</p>
+          </div>
         } @else {
           <h1>{{ counter.name }}</h1>
-          @if (counter.status === 'CALLED') {
-            <p class="cue">Please proceed</p><p class="ticket">{{ counter.currentTicket }}</p>
+          @let ready = counter.status === 'AVAILABLE' && snapshot()?.waitingCount === 0;
+          @if (ready) {
+            <p class="available-guidance ready">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="m7.5 12 3 3 6-7" />
+              </svg>
+              Ready to serve
+            </p>
+          } @else if (counter.status === 'CALLED') {
+            <p class="cue">Please proceed</p>
+            <p class="ticket">{{ counter.currentTicket }}</p>
           } @else if (counter.status === 'SERVING') {
-            <p class="cue">Now serving</p><p class="ticket">{{ counter.currentTicket }}</p>
+            <p class="cue">Now serving</p>
+            <p class="ticket">{{ counter.currentTicket }}</p>
           } @else {
             <p class="cue">Counter Open</p>
             <p class="available-guidance">Idle</p>
           }
           <div class="next">
             @if (snapshot()?.waitingCount === 0) {
-              <p>You can be first in line!</p>
-              <p>Take a ticket at the kiosk to get started.</p>
+              @if (!ready) {
+                <p class="empty-queue">No customers waiting</p>
+              }
+              <p class="kiosk-guidance">Take a ticket at the kiosk to get started.</p>
             } @else {
               <p>Next in Queue</p>
               <div>
-                @for (ticket of snapshot()?.waiting?.slice(0,3) ?? []; track ticket.ticketNumber) {
+                @for (ticket of snapshot()?.waiting?.slice(0, 3) ?? []; track ticket.ticketNumber) {
                   <span>{{ ticket.ticketNumber }}</span>
                 }
               </div>
@@ -32,6 +56,8 @@
           </div>
         }
       }
-    } @empty { <p>Loading counter information...</p> }
+    } @empty {
+      <p>Loading counter information...</p>
+    }
   }
 </section>
