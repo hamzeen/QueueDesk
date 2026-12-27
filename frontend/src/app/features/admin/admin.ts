@@ -1,11 +1,14 @@
+import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, finalize, switchMap } from 'rxjs';
 import { QueueStateService, QueueSnapshot } from '../../core/api/queue-state';
+import { StaffSession } from '../../core/api/staff-session';
 import { SignIn } from '../../shared/sign-in/sign-in';
 
+import { CounterEditor } from './counter-editor';
+import { CounterList } from './counter-list';
 import { ReinstatePanel } from './reinstate-panel';
 
 export interface ReinstatableTicket {
@@ -25,7 +28,7 @@ interface AdminState {
 
 @Component({
   selector: 'app-admin',
-  imports: [FormsModule, RouterLink, SignIn, ReinstatePanel],
+  imports: [DatePipe, SignIn, CounterEditor, CounterList, ReinstatePanel],
   templateUrl: './admin-shell.html',
   styleUrl: './admin.css',
 })
@@ -34,12 +37,12 @@ export class Admin implements OnInit {
   private readonly state = inject(QueueStateService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly authenticated = signal(false);
+  private readonly session = inject(StaffSession);
+  protected readonly authenticated = computed(() => this.session.role() === 'ADMIN');
   protected readonly adminState = signal<AdminState | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
-  protected readonly newCounterName = signal('');
-  protected readonly editingName = signal<{ id: number; name: string } | null>(null);
+  private readonly editor = viewChild(CounterEditor);
   protected readonly success = signal('');
   protected readonly stale = this.state.stale;
   private readonly adminVersion = computed(() => this.adminState()?.snapshot.version);
@@ -49,6 +52,13 @@ export class Admin implements OnInit {
   constructor() {
     // Public queue updates carry the version, but only the admin endpoint lists no-shows.
     effect(() => {
+      if (!this.authenticated()) {
+        this.stateRequest?.unsubscribe();
+        this.adminState.set(null);
+        this.error.set('');
+        this.success.set('');
+        return;
+      }
       const latest = this.state.snapshot();
       const version = this.adminVersion();
       if (latest && version !== undefined && latest.version > version && !this.busy()) {
@@ -60,13 +70,8 @@ export class Admin implements OnInit {
   ngOnInit(): void {
     this.state.connect();
     this.startCountdown();
-    this.http.get<{ role: string }>('/api/auth/session').subscribe({
-      next: (session) => {
-        if (session.role === 'ADMIN') {
-          this.authenticated.set(true);
-          this.load();
-        }
-      },
+    this.session.restore().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((role) => {
+      if (role === 'ADMIN') this.load();
     });
     this.destroyRef.onDestroy(() => {
       this.stateRequest?.unsubscribe();
@@ -77,20 +82,8 @@ export class Admin implements OnInit {
 
   openAdministration(): void {
     this.error.set('');
-    this.authenticated.set(true);
+    this.session.role.set('ADMIN');
     this.load();
-  }
-
-  logout(): void {
-    this.state.ensureCsrf().subscribe({
-      next: (csrfToken) => {
-        this.http.post('/api/auth/logout', {}, { headers: { 'X-XSRF-TOKEN': csrfToken } }).subscribe(() => {
-          this.stateRequest?.unsubscribe();
-          this.authenticated.set(false);
-          this.adminState.set(null);
-        });
-      },
-    });
   }
 
   load(): void {
@@ -110,29 +103,36 @@ export class Admin implements OnInit {
     });
   }
 
-  addCounter(): void {
+  protected saveCounter(id: number | null, change: { name: string } | { enabled: boolean }): void {
     if (this.busy()) return;
+    const dialog = 'name' in change ? this.editor() : undefined;
+    dialog?.error.set('');
+    dialog?.saving.set(true);
     this.error.set('');
     this.busy.set(true);
-    this.state.ensureCsrf().subscribe({
-      next: (csrfToken) => {
-        this.http.post<QueueSnapshot>('/api/admin/counters', { name: this.newCounterName() }, { headers: { 'X-XSRF-TOKEN': csrfToken } }).subscribe({
-          next: () => { this.newCounterName.set(''); this.load(); },
-          error: (httpError) => this.error.set(httpError.error?.message ?? 'Could not add the counter.'),
-          complete: () => this.busy.set(false),
-        });
+    this.state.ensureCsrf().pipe(
+      switchMap((token) => {
+        const headers = { 'X-XSRF-TOKEN': token };
+        const url = '/api/admin/counters';
+        return id === null
+          ? this.http.post<QueueSnapshot>(url, change, { headers })
+          : this.http.patch<QueueSnapshot>(`${url}/${id}`, change, { headers });
+      }),
+      finalize(() => {
+        dialog?.saving.set(false);
+        this.busy.set(false);
+      }),
+    ).subscribe({
+      next: () => {
+        dialog?.close();
+        this.load();
       },
-      error: () => { this.error.set('Could not initialize secure counter operation.'); this.busy.set(false); },
+      error: (response) => {
+        const message = response.error?.message ?? (id === null ? 'Could not add the counter.' : 'Could not update the counter.');
+        (dialog?.error ?? this.error).set(message);
+      },
     });
   }
-
-  rename(id: number): void {
-    const editing = this.editingName();
-    if (!editing || editing.id !== id) return;
-    this.patch(id, editing.name, undefined);
-  }
-
-  setEnabled(id: number, enabled: boolean): void { this.patch(id, undefined, enabled); }
 
   reinstate(id: number): void {
     if (this.busy()) return;
@@ -159,22 +159,6 @@ export class Admin implements OnInit {
         });
       },
       error: () => { this.error.set('Could not initialize secure reinstatement.'); this.busy.set(false); },
-    });
-  }
-
-  private patch(id: number, name: string | undefined, enabled: boolean | undefined): void {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    this.state.ensureCsrf().subscribe({
-      next: (csrfToken) => {
-        this.http.patch<QueueSnapshot>(`/api/admin/counters/${id}`, { name, enabled }, { headers: { 'X-XSRF-TOKEN': csrfToken } }).subscribe({
-          next: () => { this.editingName.set(null); this.load(); },
-          error: (httpError) => this.error.set(httpError.error?.message ?? 'Could not update the counter.'),
-          complete: () => this.busy.set(false),
-        });
-      },
-      error: () => { this.error.set('Could not initialize secure counter operation.'); this.busy.set(false); },
     });
   }
 

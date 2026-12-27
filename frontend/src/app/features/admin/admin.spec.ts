@@ -141,25 +141,6 @@ describe('Admin', () => {
     }
   });
 
-  it('signs out using the accessible icon-only header button', () => {
-    sessionRequest.flush({ role: 'ADMIN' });
-    http
-      .expectOne('/api/admin/state')
-      .flush({ snapshot: { counters: [] }, reinstatableTickets: [] });
-    fixture.detectChanges();
-
-    const button = page.querySelector<HTMLButtonElement>('.admin-heading button')!;
-    expect(button.textContent?.trim()).toBe('');
-    expect(button.getAttribute('aria-label')).toBe('Sign out');
-    expect(button.title).toBe('Sign out');
-    expect(button.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
-    button.click();
-    http.expectOne({ method: 'POST', url: '/api/auth/logout' }).flush(null);
-    fixture.detectChanges();
-    expect(page.querySelector('app-sign-in')).toBeTruthy();
-    expect(document.activeElement).toBe(page.querySelector('input[type="password"]'));
-  });
-
   it('focuses the admin password once per visit and respects subsequent focus changes', () => {
     const password = page.querySelector('input[type="password"]')!;
     expect(document.activeElement).toBe(password);
@@ -214,41 +195,106 @@ describe('Admin', () => {
     expect(page.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('distinguishes disable and enable icons and explains busy counters', () => {
+  function showCounters() {
     sessionRequest.flush({ role: 'ADMIN' });
     const state = {
       snapshot: {
+        businessDate: '2026-03-07',
+        waitingCount: 2,
+        atCountersCount: 2,
+        completedCount: 7,
         counters: [
           { id: 2, name: 'Desk', enabled: true, status: 'AVAILABLE' },
-          { id: 3, name: 'Reception', enabled: true, status: 'SERVING' },
+          { id: 3, name: 'Reception', enabled: true, status: 'SERVING', currentTicket: 'A001' },
           { id: 4, name: 'Lobby', enabled: false, status: 'CLOSED' },
+          { id: 5, name: 'Help', enabled: true, status: 'CALLED', currentTicket: 'A002' },
         ],
       },
       reinstatableTickets: [],
     };
     http.expectOne('/api/admin/state').flush(state);
     fixture.detectChanges();
+    return state;
+  }
 
-    const status = page.querySelector<HTMLElement>('.admin-heading [role="status"]')!;
-    expect(status.previousElementSibling?.textContent).toBe('Today · General service');
-    expect(status?.title).toBe('2 open counters');
-    expect(status.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
-    expect(status.textContent?.trim()).toBe('2 open counters');
-    const [desk, reception, lobby] = page.querySelectorAll<HTMLButtonElement>(
-      '.counter-row button:last-child',
+  function button(label: string) {
+    return page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  }
+
+  function dialog() {
+    // The test DOM lacks native modal methods.
+    const modal = page.querySelector('dialog')!;
+    modal.showModal = () => (modal.open = true);
+    modal.close = () => (modal.open = false);
+    return modal;
+  }
+
+  it('lets staff draft a new counter during a toggle but waits to submit it', () => {
+    const state = showCounters();
+    const modal = dialog();
+    const add = page.querySelector<HTMLButtonElement>('.add-counter')!;
+    page.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
+    const toggle = http.expectOne({ method: 'PATCH', url: '/api/admin/counters/2' });
+    fixture.detectChanges();
+    expect(add.disabled).toBe(false);
+    add.click();
+    fixture.detectChanges();
+    expect(modal.open).toBe(true);
+    const input = modal.querySelector('input')!;
+    expect(input.disabled).toBe(false);
+    input.value = 'New desk';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const submit = modal.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(submit.disabled).toBe(true);
+    submit.click();
+    http.expectNone('/api/admin/counters');
+
+    toggle.flush({});
+    http.expectOne('/api/admin/state').flush(state);
+    fixture.detectChanges();
+    expect(modal.open).toBe(true);
+    expect(input.value).toBe('New desk');
+    expect(submit.disabled).toBe(false);
+  });
+
+  it('shows the business date and four queue totals, excluding called tickets from serving', () => {
+    showCounters();
+    expect(page.querySelector('.admin-heading .eyebrow')?.textContent?.trim()).toBe(
+      '07/03/2026 · General service',
     );
-    expect(desk.getAttribute('aria-label')).toBe('Disable Desk');
-    expect(desk.querySelector('svg')).toBeTruthy();
-    expect(reception.disabled).toBe(true);
-    expect(reception.title).toContain('busy');
-    expect(reception.getAttribute('aria-label')).toBe(reception.title);
-    expect(lobby.getAttribute('aria-label')).toBe('Enable Lobby');
-    expect(lobby.title).toBe('Enable Lobby');
-    expect(lobby.querySelector('svg')).toBeTruthy();
-    expect(lobby.querySelector('path')?.getAttribute('d')).not.toBe(
-      desk.querySelector('path')?.getAttribute('d'),
-    );
-    reception.click();
+    expect(page.querySelector('.open-badge')).toBeNull();
+    const stats = Array.from(page.querySelectorAll('.summary > div'), (stat) => [
+      stat.querySelector('dt')?.textContent,
+      stat.querySelector('dd')?.textContent?.trim(),
+    ]);
+    expect(stats).toEqual([
+      ['Open counters', '3 / 4'],
+      ['Waiting', '2'],
+      ['Serving now', '1'],
+      ['Served today', '7'],
+    ]);
+  });
+
+  it('locks called and serving counters while allowing available and closed switches', () => {
+    const state = showCounters();
+    const openCount = () => page.querySelector('.summary dd')?.textContent?.trim();
+    expect(openCount()).toBe('3 / 4');
+    const [desk, reception, lobby, help] =
+      page.querySelectorAll<HTMLButtonElement>('[role="switch"]');
+    expect(desk.getAttribute('aria-label')).toBe('Desk enabled');
+    expect(desk.getAttribute('aria-checked')).toBe('true');
+    expect(lobby.getAttribute('aria-label')).toBe('Lobby enabled');
+    expect(lobby.getAttribute('aria-checked')).toBe('false');
+    for (const control of [reception, help]) {
+      expect(control.disabled).toBe(true);
+      expect(control.getAttribute('aria-checked')).toBe('true');
+      expect(control.title).toContain('busy');
+      expect(control.parentElement?.querySelector('.lock')).toBeTruthy();
+      control.click();
+    }
+    expect(page.textContent).toContain('Ticket A001');
+    expect(page.textContent).toContain('Ticket A002');
     lobby.click();
     const enable = http.expectOne('/api/admin/counters/4');
     expect(enable.request.body.enabled).toBe(true);
@@ -257,7 +303,7 @@ describe('Admin', () => {
     state.snapshot.counters[2].status = 'AVAILABLE';
     http.expectOne('/api/admin/state').flush(state);
     fixture.detectChanges();
-    expect(status.title).toBe('3 open counters');
+    expect(openCount()).toBe('4 / 4');
     desk.click();
     const request = http.expectOne('/api/admin/counters/2');
     expect(request.request.body.enabled).toBe(false);
@@ -266,75 +312,108 @@ describe('Admin', () => {
     state.snapshot.counters[0].status = 'CLOSED';
     http.expectOne('/api/admin/state').flush(state);
     fixture.detectChanges();
-    expect(status.title).toBe('2 open counters');
+    expect(openCount()).toBe('3 / 4');
   });
 
-  it('opens and saves the selected counter using its rename icon', () => {
-    sessionRequest.flush({ role: 'ADMIN' });
-    const counters = [
-      { id: 2, name: 'Desk', enabled: true, status: 'AVAILABLE' },
-      { id: 7, name: 'Lobby', enabled: false, status: 'CLOSED' },
-    ];
-    const state = { snapshot: { counters }, reinstatableTickets: [] };
-    http.expectOne('/api/admin/state').flush(state);
+  it('links names to staff terminals and discloses the matching public display', () => {
+    showCounters();
+    const desk = page.querySelector<HTMLAnchorElement>('a[href="/counter/2"]')!;
+    expect(desk.textContent?.trim()).toBe('Desk');
+    expect(desk.target).toBe('');
+    const trigger = button('Actions for Lobby');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
     fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const display = page.querySelector<HTMLAnchorElement>('a[target="_blank"]')!;
+    expect(display.getAttribute('href')).toBe('/display/4');
+    expect(display.rel).toContain('noopener');
+    expect(display.getAttribute('aria-label')).toContain('Open display for Lobby');
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
+    fixture.detectChanges();
+    page.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
 
-    const rename = page.querySelector<HTMLButtonElement>('button[aria-label="Rename Lobby"]');
-    const icon = rename?.querySelector('svg');
-    expect(icon?.getAttribute('width')).toBe('23.4');
-    expect(icon?.getAttribute('height')).toBe('23.4');
-    expect(icon?.getAttribute('stroke-width')).toBe('1.4');
-    expect(rename?.title).toBe('Rename Lobby');
-    rename!.click();
+  it('disables the switches when the queue connection goes stale', () => {
+    showCounters();
+    TestBed.inject(QueueStateService).stale.set(true);
     fixture.detectChanges();
-    const input = page.querySelector<HTMLInputElement>('.counter-row input')!;
+    for (const control of page.querySelectorAll<HTMLButtonElement>('[role="switch"]')) {
+      expect(control.disabled).toBe(true);
+    }
+  });
+
+  it('discards the rename draft when cancelled and opens a blank add form', () => {
+    showCounters();
+    const modal = dialog();
+    button('Actions for Desk').click();
+    fixture.detectChanges();
+    button('Rename Desk').click();
+    fixture.detectChanges();
+    modal.querySelector<HTMLButtonElement>('button[type="button"]')!.click();
+    expect(modal.open).toBe(false);
+    page.querySelector<HTMLButtonElement>('.add-counter')!.click();
+    fixture.detectChanges();
+    expect(modal.querySelector('input')?.value).toBe('');
+  });
+
+  it('renames the chosen counter from the actions menu', () => {
+    const state = showCounters();
+    const modal = dialog();
+    button('Actions for Lobby').click();
+    fixture.detectChanges();
+    button('Rename Lobby').click();
+    fixture.detectChanges();
+    expect(modal.open).toBe(true);
+    const input = modal.querySelector('input')!;
     expect(input.value).toBe('Lobby');
-    input.value = 'Reception';
+    input.value = 'Reception desk';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    page.querySelector<HTMLButtonElement>('.counter-row:has(input) button')!.click();
-    const request = http.expectOne({ method: 'PATCH', url: '/api/admin/counters/7' });
-    expect(request.request.body.name).toBe('Reception');
+    modal.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const request = http.expectOne({ method: 'PATCH', url: '/api/admin/counters/4' });
+    expect(request.request.body.name).toBe('Reception desk');
     request.flush({});
-    counters[1].name = 'Reception';
     http.expectOne('/api/admin/state').flush(state);
     fixture.detectChanges();
-    expect(page.querySelector('button[aria-label="Rename Reception"]')).toBeTruthy();
+    expect(modal.open).toBe(false);
   });
 
-  it('links each managed counter to its own display in a new tab', () => {
-    sessionRequest.flush({ role: 'ADMIN' });
-    http.expectOne('/api/admin/state').flush({
-      snapshot: {
-        counters: [
-          { id: 2, name: 'Counter 2', enabled: true, status: 'AVAILABLE', currentTicket: null },
-          {
-            id: 7,
-            name: 'Information desk',
-            enabled: false,
-            status: 'CLOSED',
-            currentTicket: null,
-          },
-        ],
-        waitingCount: 0,
-        atCountersCount: 0,
-        completedCount: 0,
-      },
-      reinstatableTickets: [],
-    });
+  it('validates the add dialog and keeps the draft on a failed request', () => {
+    const state = showCounters();
+    const modal = dialog();
+    const add = page.querySelector<HTMLButtonElement>('.add-counter')!;
+    expect(modal.open).toBe(false);
+    add.click();
     fixture.detectChanges();
-
-    const links = page.querySelectorAll<HTMLAnchorElement>(
-      'section[aria-labelledby="counters-title"] a',
-    );
-    expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
-      '/display/2',
-      '/display/7',
-    ]);
-    expect(Array.from(links, (link) => link.target)).toEqual(['_blank', '_blank']);
-    expect(Array.from(links, (link) => link.getAttribute('aria-label'))).toEqual([
-      'Open display for Counter 2 (opens in a new tab)',
-      'Open display for Information desk (opens in a new tab)',
-    ]);
+    expect(modal.open).toBe(true);
+    const input = modal.querySelector('input')!;
+    const save = modal.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(input.maxLength).toBe(80);
+    expect(save.disabled).toBe(true);
+    input.value = '  Entrance  ';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    save.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/admin/counters' })
+      .flush({ message: 'Name already used' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(modal.open).toBe(true);
+    expect(modal.textContent).toContain('Name already used');
+    expect(input.value).toBe('  Entrance  ');
+    save.click();
+    const addRequest = http.expectOne({ method: 'POST', url: '/api/admin/counters' });
+    expect(addRequest.request.body).toEqual({ name: 'Entrance' });
+    addRequest.flush({});
+    http.expectOne('/api/admin/state').flush(state);
+    fixture.detectChanges();
+    expect(modal.open).toBe(false);
   });
 });

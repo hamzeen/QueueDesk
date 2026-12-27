@@ -1,15 +1,31 @@
 @if (!customerRoute()) {
 <header class="app-header" data-navigation-shell>
-  <a class="brand" routerLink="/kiosk" aria-label="QueueDesk kiosk" data-app-title><span class="brand-mark" aria-hidden="true">≡</span>QueueDesk</a>
-  <nav class="route-nav" aria-label="Application routes">
-    <a routerLink="/kiosk" routerLinkActive="active">
-      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-        <rect x="4.75" y="2" width="10.5" height="12.5" rx="1.4" />
-        <rect x="7" y="4.25" width="6" height="6" rx=".5" />
-        <path d="M8.5 12.4h3m-1.5 2.1v3.25m-3.5 0h7" />
-      </svg>
-      <span>Ticket kiosk</span>
+  <div class="top-row">
+    <a class="brand" routerLink="/kiosk" aria-label="QueueDesk kiosk" data-app-title>
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 8h14M5 16h9"/></svg>
+      </span>
+      QueueDesk
     </a>
+    @let connected = healthState() === 'UP' && !stale();
+    <p class="health" role="status" [class.connected]="connected">
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+        @if (stale() || healthState() === 'UNAVAILABLE') {
+          <path d="m3 3 18 18M2 8a16 16 0 0 1 4-2m4-1a16 16 0 0 1 12 3M5 12a11 11 0 0 1 5-2m5 0 4 2M8.5 16a6 6 0 0 1 7 0M12 20h.01"/>
+        } @else {
+          <path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01"/>
+        }
+      </svg>
+      @if (stale()) { Disconnected }
+      @else if (healthState() === 'LOADING') { Checking… }
+      @else if (connected) { Connected }
+      @else { Service unavailable }
+    </p>
+    @if (role() === 'ADMIN' || role() === 'OPERATOR') {
+      <app-account-menu />
+    }
+  </div>
+  <nav class="route-nav" aria-label="Application routes">
     <a routerLink="/counter/1" [class.active]="staffRoute()" [attr.aria-current]="staffRoute() ? 'location' : null">
       <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <rect x="3" y="4.25" width="14" height="9" rx="1.25" />
@@ -17,19 +33,14 @@
       </svg>
       <span>Staff terminal</span>
     </a>
-    <a routerLink="/admin" routerLinkActive="active">
+    <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">
       <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-        <circle cx="10" cy="6.25" r="3" />
-        <path d="M3.75 17v-1A4.25 4.25 0 0 1 8 11.75h4A4.25 4.25 0 0 1 16.25 16v1" />
+        <circle cx="10" cy="10" r="2.6"/>
+        <path d="M8 2.8 8.6 1.5h2.8l.6 1.3 2 .9 1.4-.5 1.9 2-.5 1.4.9 2 1.3.6v2.6l-1.3.6-.9 2 .5 1.4-1.9 1.9-1.4-.5-2 .8-.6 1.3H8.6L8 18l-2-.8-1.4.5-1.9-1.9.5-1.4-.9-2-1.3-.6V9.2l1.3-.6.9-2-.5-1.4 1.9-2 1.4.5z"/>
       </svg>
       <span>Admin</span>
     </a>
   </nav>
-  <p class="health" [attr.aria-live]="'polite'">
-    @if (healthState() === 'LOADING') { Checking service... }
-    @else if (healthState() === 'UP') { <span class="up">Connected</span> }
-    @else { <span class="down">Service unavailable</span> }
-  </p>
 </header>
 }
 <main id="main-content" [class.fullscreen-main]="customerRoute()" [class.staff-main]="staffRoute()"><router-outlet /></main>

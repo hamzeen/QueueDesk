@@ -1,0 +1,63 @@
+dialog {
+  margin: auto;
+  width: min(26rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid #486789;
+  color: #eef5ff;
+  background: #112f51;
+  box-shadow: 0 18px 55px #06142866;
+}
+dialog::backdrop {
+  background: #041630aa;
+}
+h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+label {
+  font-weight: 600;
+}
+input,
+button {
+  border-radius: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border: 1px solid #557493;
+  background: #173858;
+  color: inherit;
+}
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  background: #10294a;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button[type='submit'] {
+  background: #4964d7;
+  border-color: #6b86fc;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid #99c4ff;
+  outline-offset: 2px;
+}
+p {
+  margin-top: 0.75rem;
+  color: #ffb4ab;
+}

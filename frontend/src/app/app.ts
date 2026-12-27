@@ -1,15 +1,20 @@
 import { Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { StaffSession } from './core/api/staff-session';
+import { QueueStateService } from './core/api/queue-state';
+import { AccountMenu } from './shared/account-menu/account-menu';
 import { Health, HealthResponse } from './core/api/health';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.css',
 })
 export class App {
+  protected readonly role = inject(StaffSession).role;
+  protected readonly stale = inject(QueueStateService).stale;
   private readonly health = inject(Health);
   private readonly router = inject(Router);
   protected readonly healthState = signal<'LOADING' | 'UP' | 'UNAVAILABLE'>('LOADING');

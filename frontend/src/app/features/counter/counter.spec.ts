@@ -190,7 +190,7 @@ describe('Counter', () => {
     fixture.detectChanges();
     snapshot.set({ counters });
     fixture.detectChanges();
-    expect(dropdown().selectedOptions[0].textContent).toBe('Counter 3');
+    expect(dropdown().selectedOptions[0].text).toBe('Counter 3');
   });
 
   it('hides the previous counter and cancels an obsolete lookup on route changes', () => {

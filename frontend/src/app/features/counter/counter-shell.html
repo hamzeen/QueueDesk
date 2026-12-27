@@ -1,4 +1,7 @@
-<section class="counter-shell" [attr.aria-labelledby]="authenticated() && detail() && !stale() ? 'counter-title' : null">
+<section
+  class="counter-shell"
+  [attr.aria-labelledby]="authenticated() && detail() && !stale() ? 'counter-title' : null"
+>
   @if (!authenticated()) {
     <app-sign-in mode="operator" (signedIn)="openCounter()" />
   } @else if (loadFailure(); as failure) {
@@ -7,59 +10,133 @@
       <p>{{ failure.message }}</p>
     </div>
   } @else if (stale()) {
-    <p class="error" role="alert">Connection lost. Operational controls are disabled until the counter reconnects.</p>
+    <p class="error" role="alert">
+      Connection lost. Operational controls are disabled until the counter reconnects.
+    </p>
   } @else if (detail(); as counter) {
     <header class="counter-heading">
       <div class="counter-heading-title">
         <h1 id="counter-title">{{ counter.name }}</h1>
         <p>General service queue</p>
       </div>
-      <label class="counter-select-label" for="counter-select">
-        <span class="sr-only">Select counter</span>
-        <select id="counter-select" (change)="selectCounter(+$any($event.target).value)">
-          @for (option of snapshot()?.counters ?? []; track option.id) {
-            <option data-counter-option [value]="option.id" [selected]="option.id === counterId()">{{ option.name }}</option>
-          }
-        </select>
-      </label>
+
+      <div class="counter-heading-actions">
+        <a
+          class="counter-display-link"
+          [routerLink]="['/display', counterId()]"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View counter display (opens in a new tab)"
+        >
+          <span>View display</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M13 5h6v6M19 5l-9 9" />
+            <path d="M19 13v6H5V5h6" />
+          </svg>
+        </a>
+
+        <label class="counter-select-label" for="counter-select">
+          <span class="sr-only">Select counter</span>
+          <select id="counter-select" (change)="selectCounter(+$any($event.target).value)">
+            @for (option of snapshot()?.counters ?? []; track option.id) {
+              <option
+                data-counter-option
+                [value]="option.id"
+                [selected]="option.id === counterId()"
+              >
+                {{ option.name }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
     </header>
     @if (counter.status === 'CLOSED') {
-      <div class="counter-grid"><section class="current"><h2>Counter closed</h2><p class="closed">This counter is not accepting customers.</p></section></div>
+      <div class="counter-grid">
+        <section class="current">
+          <h2>Counter closed</h2>
+          <p class="closed">This counter is not accepting customers.</p>
+        </section>
+      </div>
     } @else {
       @let waitingCount = snapshot()?.waitingCount ?? 0;
       <div class="counter-grid">
         <section class="current" aria-labelledby="current-title">
-          <h2 id="current-title">Current customer <span class="status-badge" [class.serving]="counter.status === 'SERVING'">{{ counter.status }}</span></h2>
+          <h2 id="current-title">
+            Current customer
+            <span class="status-badge" [class.serving]="counter.status === 'SERVING'">{{
+              counter.status
+            }}</span>
+          </h2>
           @if (counter.currentTicket) {
             <p class="ticket-number">{{ counter.currentTicket }}</p>
-            <p class="current-cue">{{ counter.status === 'CALLED' ? 'Waiting for customer to arrive' : 'Service in progress' }}</p>
-            <div class="mobile-card"><div><small>Registered mobile</small><strong>{{ counter.mobileNumber }}</strong></div></div>
+            <p class="current-cue">
+              {{
+                counter.status === 'CALLED'
+                  ? 'Waiting for customer to arrive'
+                  : 'Service in progress'
+              }}
+            </p>
+            <div class="mobile-card">
+              <div>
+                <small>Registered mobile</small><strong>{{ counter.mobileNumber }}</strong>
+              </div>
+            </div>
             @if (counter.status === 'CALLED') {
-              <button type="button" class="primary" [disabled]="busy()" (click)="start()">Start service</button>
+              <button type="button" class="primary" [disabled]="busy()" (click)="start()">
+                Start service
+              </button>
               <div class="secondary-actions">
                 <button type="button" [disabled]="busy()" (click)="recall()">Recall</button>
-                <button type="button" class="danger" [disabled]="busy()" (click)="cancel()">Cancel — No-show</button>
+                <button type="button" class="danger" [disabled]="busy()" (click)="cancel()">
+                  Cancel — No-show
+                </button>
               </div>
             } @else {
-              <button type="button" class="primary" [disabled]="busy()" (click)="complete()">Complete service</button>
+              <button type="button" class="primary" [disabled]="busy()" (click)="complete()">
+                Complete service
+              </button>
             }
           } @else {
             <p class="idle">Idle — no customer assigned</p>
-            <button type="button" class="primary call-next" [disabled]="busy() || waitingCount === 0" (click)="callNext()">Call next customer</button>
+            <button
+              type="button"
+              class="primary call-next"
+              [disabled]="busy() || waitingCount === 0"
+              (click)="callNext()"
+            >
+              Call next customer
+            </button>
           }
         </section>
         <aside class="waiting" aria-labelledby="waiting-title">
-          <h2 id="waiting-title">Waiting queue <span>{{ waitingCount }} waiting</span></h2>
+          <h2 id="waiting-title">
+            Waiting queue <span>{{ waitingCount }} waiting</span>
+          </h2>
           <ol>
             @for (ticket of snapshot()?.waiting ?? []; track ticket.ticketNumber) {
               <li>{{ ticket.ticketNumber }}</li>
-            } @empty { <li class="empty">No customers waiting</li> }
+            } @empty {
+              <li class="empty">No customers waiting</li>
+            }
           </ol>
           <p>Shared queue · FIFO</p>
         </aside>
       </div>
     }
-    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
   } @else {
     <p role="status">Loading counter...</p>
   }

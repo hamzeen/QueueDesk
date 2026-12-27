@@ -1,0 +1,31 @@
+<button #trigger type="button" aria-label="Account menu" aria-controls="account-panel"
+  [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+  <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+    <g id="account-avatar">
+      <circle cx="12" cy="12" r="9.5"/>
+      <circle cx="12" cy="9" r="3.25"/>
+      <path d="M5.6 19a7.7 7.7 0 0 1 12.8 0"/>
+    </g>
+  </svg>
+</button>
+<div id="account-panel" [hidden]="!expanded()">
+  <div class="identity">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <use href="#account-avatar"/>
+    </svg>
+    @if (role() === 'ADMIN') {
+      <div><strong>Administrator</strong><span>Admin account</span></div>
+    } @else {
+      <div><strong>Operator</strong><span>Staff account</span></div>
+    }
+  </div>
+  <button type="button" [attr.aria-disabled]="pending()" (click)="signOut()">
+    <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m-1-9h12m-5-5 5 5-5 5"/>
+    </svg>
+    {{ pending() ? 'Signing out…' : 'Sign out' }}
+  </button>
+  @if (failed()) {
+    <p role="alert">Could not sign out. Please try again.</p>
+  }
+</div>

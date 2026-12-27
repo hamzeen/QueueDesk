@@ -1,0 +1,80 @@
+:host {
+  position: relative;
+  display: block;
+}
+button,
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+button {
+  cursor: pointer;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #f0f5fc;
+}
+button:hover,
+button[aria-expanded='true'] {
+  background: #304f6d;
+}
+button:focus-visible {
+  outline: 2px solid #a7c5ff;
+  outline-offset: 2px;
+}
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#account-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.65rem);
+  right: 0;
+  width: min(15rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  background: #203f5d;
+  border: 1px solid #47637c;
+  border-radius: 1rem;
+  box-shadow: 0 10px 25px #04182c40;
+}
+.identity {
+  padding: 0.125rem 0 0.95rem;
+  border-bottom: 1px solid #516b84;
+  margin-bottom: 0.5rem;
+}
+.identity svg {
+  color: #b2c9dc;
+}
+strong,
+span {
+  display: block;
+}
+strong {
+  font-weight: 600;
+}
+span {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: #c3d0df;
+}
+#account-panel button {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 0.2rem;
+}
+button[aria-disabled='true'] {
+  cursor: progress;
+}
+[role='alert'] {
+  color: #ffc1bb;
+  padding: 0.4rem;
+  font-size: 0.875rem;
+}
