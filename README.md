@@ -2,6 +2,20 @@
 
 QueueDesk is a queue management app for local networks. Spring Boot serves the Angular UI and the API on the same port.
 
+## Screens
+
+### Admin Dashboard
+
+![Admin Dashboard](./screens/admin.jpg)
+
+### Counter Operator
+
+![Counter Operator](./screens/counter-admin.jpg)
+
+### Counter Display
+
+![Counter Display](./screens/counter-display.jpg)
+
 ## Technology
 
 - Angular 21.2, standalone components, strict TypeScript
@@ -54,7 +68,7 @@ npm --prefix frontend start
 
 Open [http://localhost:4200/display/1](http://localhost:4200/display/1). Edit any frontend source file and save it. Angular reloads the page automatically.
 
-*The Angular dev server forwards `/api` requests to Spring Boot on port 8080.*
+_The Angular dev server forwards `/api` requests to Spring Boot on port 8080._
 
 ## Repository layout
 
