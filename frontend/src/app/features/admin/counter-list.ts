@@ -18,8 +18,12 @@ type Counter = QueueSnapshot['counters'][number];
 })
 export class CounterList {
   readonly counters = input.required<Counter[]>();
+  readonly categories = input.required<QueueSnapshot['categories']>();
+  readonly assign = output<{ id: number; categoryId: number }>();
   readonly busy = input.required<boolean>();
   readonly stale = input.required<boolean>();
+  readonly removableIds = input.required<readonly number[]>();
+  readonly remove = output<Counter>();
   readonly rename = output<Counter>();
   readonly toggleCounter = output<Counter>();
 
@@ -29,13 +33,20 @@ export class CounterList {
     above: boolean;
   } | null>(null);
 
+  protected assignCategory(counter: Counter, select: HTMLSelectElement): void {
+    const categoryId = Number(select.value);
+    // Keep the persisted option until the server confirms the assignment.
+    select.value = String(counter.categoryId);
+    this.assign.emit({ id: counter.id, categoryId });
+  }
+
   protected toggleMenu(id: number, trigger: HTMLButtonElement): void {
     if (this.menu()?.id === id) {
       this.menu.set(null);
       return;
     }
     const rect = trigger.getBoundingClientRect();
-    this.menu.set({ id, trigger, above: window.innerHeight - rect.bottom < 150 && rect.top > 150 });
+    this.menu.set({ id, trigger, above: window.innerHeight - rect.bottom < 200 && rect.top > 200 });
   }
 
   protected dismissOutside(target: EventTarget | null): void {

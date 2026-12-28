@@ -12,9 +12,12 @@ public record QueueSnapshot(
         List<CounterSnapshot> counters,
         long waitingCount,
         long atCountersCount,
-        long completedCount
+        long completedCount,
+        List<Category> categories
 ) {
-    public record WaitingTicket(String ticketNumber) {}
+    public record Category(long id, String name, boolean permanent) {}
+
+    public record WaitingTicket(String ticketNumber, long categoryId) {}
 
     public record CounterSnapshot(
             long id,
@@ -22,6 +25,7 @@ public record QueueSnapshot(
             boolean enabled,
             String status,
             String currentTicket,
-            int callRevision
+            int callRevision,
+            long categoryId
     ) {}
 }

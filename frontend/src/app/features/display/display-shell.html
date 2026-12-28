@@ -1,9 +1,11 @@
 <section class="display-screen" aria-live="polite">
   @if (stale()) {
     <h1>Reconnecting</h1>
+  } @else if (missing()) {
+    <h1>Returning to kiosk…</h1>
   } @else {
     @for (counter of snapshot()?.counters ?? []; track counter.id) {
-      @if (counter.id === displayId) {
+      @if (counter.id === displayId()) {
         @if (!counter.enabled) {
           <div class="closed-counter">
             <h1>{{ counter.name }}</h1>
@@ -11,7 +13,7 @@
           </div>
         } @else {
           <h1>{{ counter.name }}</h1>
-          @let ready = counter.status === 'AVAILABLE' && snapshot()?.waitingCount === 0;
+          @let ready = counter.status === 'AVAILABLE' && waiting().length === 0;
           @if (ready) {
             <p class="available-guidance ready">
               <svg
@@ -35,23 +37,26 @@
             <p class="cue">Now serving</p>
             <p class="ticket">{{ counter.currentTicket }}</p>
           } @else {
-            <p class="cue">Counter Open</p>
-            <p class="available-guidance">Idle</p>
+            <p class="cue">Please wait</p>
+            <p class="available-guidance">
+              Please approach a counter only when your ticket is called.
+            </p>
           }
           <div class="next">
-            @if (snapshot()?.waitingCount === 0) {
+            @if (waiting().length === 0) {
               @if (!ready) {
                 <p class="empty-queue">No customers waiting</p>
               }
               <p class="kiosk-guidance">Take a ticket at the kiosk to get started.</p>
             } @else {
-              <p>Next in Queue</p>
+              <p>Next in queue</p>
               <div>
-                @for (ticket of snapshot()?.waiting?.slice(0, 3) ?? []; track ticket.ticketNumber) {
+                @for (ticket of waiting().slice(0, 3); track ticket.ticketNumber) {
                   <span>{{ ticket.ticketNumber }}</span>
                 }
               </div>
-              <p>{{ snapshot()?.waitingCount }} customers waiting</p>
+              @let count = waiting().length;
+              <p>{{ count }} {{ count === 1 ? 'customer' : 'customers' }} waiting</p>
             }
           </div>
         }

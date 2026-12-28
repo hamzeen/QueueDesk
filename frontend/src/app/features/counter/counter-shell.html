@@ -2,7 +2,9 @@
   class="counter-shell"
   [attr.aria-labelledby]="authenticated() && detail() && !stale() ? 'counter-title' : null"
 >
-  @if (!authenticated()) {
+  @if (removed()) {
+    <p role="status">Returning to kiosk…</p>
+  } @else if (!authenticated()) {
     <app-sign-in mode="operator" (signedIn)="openCounter()" />
   } @else if (loadFailure(); as failure) {
     <div class="counter-heading-title" role="alert">
@@ -69,7 +71,7 @@
         </section>
       </div>
     } @else {
-      @let waitingCount = snapshot()?.waitingCount ?? 0;
+      @let waitingCount = waiting().length;
       <div class="counter-grid">
         <section class="current" aria-labelledby="current-title">
           <h2 id="current-title">
@@ -124,7 +126,7 @@
             Waiting queue <span>{{ waitingCount }} waiting</span>
           </h2>
           <ol>
-            @for (ticket of snapshot()?.waiting ?? []; track ticket.ticketNumber) {
+            @for (ticket of waiting(); track ticket.ticketNumber) {
               <li>{{ ticket.ticketNumber }}</li>
             } @empty {
               <li class="empty">No customers waiting</li>

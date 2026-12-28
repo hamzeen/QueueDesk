@@ -26,7 +26,7 @@ public class QueueController {
 
     @PostMapping("/tickets")
     public ResponseEntity<IssueResponse> issue(@RequestBody IssueRequest request) {
-        IssueResponse response = queueService.issue(request.mobile());
+        IssueResponse response = queueService.issue(request.mobile(), request.categoryId());
         if ("ISSUED".equals(response.outcome())) {
             ssePublisher.publish(queueService.snapshot());
         }
@@ -46,5 +46,5 @@ public class QueueController {
         return emitter;
     }
 
-    public record IssueRequest(String mobile) {}
+    public record IssueRequest(String mobile, Long categoryId) {}
 }

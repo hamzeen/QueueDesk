@@ -50,11 +50,21 @@ describe('QueueDesk app shell', () => {
     http.expectOne('/api/health').flush({ status: 'UP', database: 'UP' });
     http.expectOne('/api/auth/session').flush({ role });
     http.expectOne('/api/auth/csrf').flush({ token: 'initial' });
-    http.expectOne('/api/queue/state').flush({ version: 1, counters: [] });
+    http.expectOne('/api/queue/state').flush({
+      version: 1,
+      counters: [{ id: 1, name: 'Counter 1', enabled: true, categoryId: 1, status: 'AVAILABLE' }],
+      waiting: [],
+      categories: [{ id: 1, name: 'General', permanent: true }],
+    });
     if (path === '/admin' && role === 'ADMIN') {
-      http
-        .expectOne('/api/admin/state')
-        .flush({ snapshot: { version: 1, counters: [] }, reinstatableTickets: [] });
+      http.expectOne('/api/admin/state').flush({
+        snapshot: {
+          version: 1,
+          counters: [],
+          categories: [{ id: 1, name: 'General', permanent: true }],
+        },
+        reinstatableTickets: [],
+      });
     } else if (path === '/counter/1' && role !== 'NONE') {
       http
         .expectOne('/api/counters/1/current')
@@ -155,9 +165,14 @@ describe('QueueDesk app shell', () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     http.expectOne('/api/auth/csrf').flush({ token: 'test' });
     http.expectOne('/api/auth/admin/login').flush({ role: 'ADMIN' });
-    http
-      .expectOne('/api/admin/state')
-      .flush({ snapshot: { version: 1, counters: [] }, reinstatableTickets: [] });
+    http.expectOne('/api/admin/state').flush({
+      snapshot: {
+        version: 1,
+        counters: [],
+        categories: [{ id: 1, name: 'General', permanent: true }],
+      },
+      reinstatableTickets: [],
+    });
     fixture.detectChanges();
     const avatar = page.querySelector<HTMLButtonElement>('button[aria-controls="account-panel"]')!;
     avatar.click();

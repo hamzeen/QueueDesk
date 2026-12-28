@@ -69,6 +69,21 @@ Open [http://localhost:4200/display/1](http://localhost:4200/display/1). Edit an
 
 The official PostgreSQL image runs `db/init/*.sql` only for a fresh named volume. Ordinary restarts retain `queuedesk-postgres`. Existing databases must receive changed SQL explicitly; there is no migration framework or automatic Hibernate schema mutation.
 
+### Upgrading existing queues
+
+Back up the database and pause the application before upgrading. Apply `db/init/004-queue-categories.sql` to the existing PostgreSQL database and then `db/init/005-retire-counters.sql` before starting the updated application. With Compose, run the following from the repository root.
+
+```sh
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/init/004-queue-categories.sql
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/init/005-retire-counters.sql
+```
+
+The transaction assigns existing tickets and counters to General. It takes exclusive table locks while adding columns and validating foreign keys. Allow time for index creation and validation on larger ticket histories. If the migration fails, PostgreSQL rolls the transaction back. To roll back after enabling multiple services, restore the pre-upgrade backup together with the matching application version.
+
+For a database already running 004, apply just 005. It adds a nullable retirement timestamp and replaces the global counter name index with a unique index for non-retired counters. Schedule a quiet period for the table lock and index build. Deleted counters disappear from operations, but ticket history still references the original ID. Reusing a name creates a new counter with a different URL. After names have been reused, restoring the matching pre-upgrade database and build together is the safe rollback.
+
+The admin **Actions → Delete counter** command (`DELETE /api/admin/counters/{id}`) requires confirmation. The server rejects a busy counter, the final configured counter (open or closed), and the last counter assigned to a service with outstanding or reinstatable tickets. Queue changes reach connected browsers through `/api/queue/events`.
+
 ## Health contract
 
 `GET /api/health` returns HTTP 200 with `{"status":"UP","database":"UP"}` when a lightweight PostgreSQL query succeeds. It returns HTTP 503 with `{"status":"DOWN","database":"DOWN"}` if the database is unavailable. No credentials or database details are returned.
@@ -81,6 +96,8 @@ npm --prefix frontend run build
 ./backend/mvnw -f backend/pom.xml verify
 docker compose config --quiet
 ```
+
+The category integration tests use a disposable PostgreSQL 16 instance. Set `QUEUE_TEST_URL` to its JDBC URL (for example, `jdbc:postgresql://127.0.0.1:55432/postgres`) before running Maven verification. The tests use the local test instance's `postgres` role with trust authentication on loopback, create a unique schema per test and remove it afterward. They are skipped when this variable is absent.
 
 ## Offline runtime
 

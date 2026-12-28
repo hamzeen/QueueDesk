@@ -2,6 +2,7 @@
   <thead>
     <tr>
       <th scope="col">Counter</th>
+      <th scope="col">Category</th>
       <th scope="col">Status</th>
       <th scope="col">Enabled</th>
       <th scope="col" aria-label="Actions"></th>
@@ -16,7 +17,7 @@
         <th scope="row">
           <div class="identity">
             <svg class="monitor" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="#admin-monitor"/>
+              <use href="#admin-monitor" />
             </svg>
             <div>
               <a [routerLink]="['/counter', counter.id]">{{ counter.name }}</a>
@@ -26,22 +27,44 @@
             </div>
           </div>
         </th>
+        <td class="assignment">
+          <select
+            #service
+            [attr.aria-label]="'Category for ' + counter.name"
+            [disabled]="locked || busy() || stale()"
+            (change)="assignCategory(counter, service)"
+          >
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id" [selected]="category.id === counter.categoryId">
+                {{ category.name }}
+              </option>
+            }
+          </select>
+        </td>
         <td>
-          <span class="badge" [attr.data-status]="counter.status">{{ counter.status | titlecase }}</span>
+          <span class="badge" [attr.data-status]="counter.status">{{
+            counter.status | titlecase
+          }}</span>
         </td>
         <td>
           <div class="toggle">
-            <button type="button" role="switch" [attr.aria-checked]="counter.enabled"
-              [attr.aria-label]="counter.name + ' enabled'" [title]="locked ? reason : action"
+            <button
+              type="button"
+              role="switch"
+              [attr.aria-checked]="counter.enabled"
+              [attr.aria-label]="counter.name + ' enabled'"
+              [title]="locked ? reason : action"
               [attr.aria-describedby]="locked ? 'busy-' + counter.id : null"
-              [disabled]="locked || busy() || stale()" (click)="toggleCounter.emit(counter)">
+              [disabled]="locked || busy() || stale()"
+              (click)="toggleCounter.emit(counter)"
+            >
               <span class="track"></span>
             </button>
             @if (locked) {
               <span class="lock" [id]="'busy-' + counter.id" [title]="reason">
                 <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="5" y="10" width="14" height="11" rx="2"/>
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>
+                  <rect x="5" y="10" width="14" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2" />
                 </svg>
                 <span hidden>{{ reason }}</span>
               </span>
@@ -49,43 +72,77 @@
           </div>
         </td>
         <td class="actions">
-          <button type="button" #trigger [attr.aria-label]="'Actions for ' + counter.name"
-            [attr.aria-expanded]="menu()?.id === counter.id" (click)="toggleMenu(counter.id, trigger)">
+          <button
+            type="button"
+            #trigger
+            [attr.aria-label]="'Actions for ' + counter.name"
+            [attr.aria-expanded]="menu()?.id === counter.id"
+            (click)="toggleMenu(counter.id, trigger)"
+          >
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-width="4" d="M4 12h.01M12 12h.01M20 12h.01"/>
+              <path stroke-width="4" d="M4 12h.01M12 12h.01M20 12h.01" />
             </svg>
           </button>
           @if (menu()?.id === counter.id) {
             <div class="actions-list" [class.above]="menu()?.above">
-              <button type="button" [attr.aria-label]="'Rename ' + counter.name" [disabled]="busy()"
-                (click)="dismissMenu(); rename.emit(counter)">
+              <button
+                type="button"
+                [attr.aria-label]="'Rename ' + counter.name"
+                [disabled]="busy()"
+                (click)="dismissMenu(); rename.emit(counter)"
+              >
                 <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 16 17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1zM15 5l4 4"/>
+                  <path d="M4 16 17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1zM15 5l4 4" />
                 </svg>
                 Rename counter
               </button>
-              <a [routerLink]="['/display', counter.id]" target="_blank" rel="noopener" (click)="dismissMenu()"
-                [attr.aria-label]="'Open display for ' + counter.name + ' (opens in a new tab)'">
+              <a
+                [routerLink]="['/display', counter.id]"
+                target="_blank"
+                rel="noopener"
+                (click)="dismissMenu()"
+                [attr.aria-label]="'Open display for ' + counter.name + ' (opens in a new tab)'"
+              >
                 <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-                  <use href="#admin-monitor"/>
+                  <use href="#admin-monitor" />
                 </svg>
                 Open display
                 <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M14 3h7v7m0-7L10 14M10 5H4v15h15v-6"/>
+                  <path d="M14 3h7v7m0-7L10 14M10 5H4v15h15v-6" />
                 </svg>
               </a>
+              @if (
+                counter.status === 'CLOSED' &&
+                counters().length > 1 &&
+                removableIds().includes(counter.id)
+              ) {
+                <button
+                  type="button"
+                  class="delete-counter"
+                  [attr.aria-label]="'Remove counter ' + counter.name"
+                  [disabled]="busy() || stale()"
+                  (click)="dismissMenu(); remove.emit(counter)"
+                >
+                  <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+                  </svg>
+                  Remove counter
+                </button>
+              }
             </div>
           }
         </td>
       </tr>
     } @empty {
-      <tr><td colspan="4">No counters yet.</td></tr>
+      <tr>
+        <td colspan="4">No counters yet.</td>
+      </tr>
     }
   </tbody>
 </table>
 <svg width="0" height="0" aria-hidden="true" style="position: absolute">
   <symbol id="admin-monitor" viewBox="0 0 24 24">
-    <rect x="2" y="4" width="20" height="14" rx="2"/>
-    <path d="M9 18v3h6v-3"/>
+    <rect x="2" y="4" width="20" height="14" rx="2" />
+    <path d="M9 18v3h6v-3" />
   </symbol>
 </svg>

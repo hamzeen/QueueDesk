@@ -4,9 +4,7 @@
   <section class="admin-shell" aria-labelledby="admin-title">
     <header class="admin-heading">
       @if (adminState(); as admin) {
-        <p class="eyebrow">
-          {{ admin.snapshot.businessDate | date: 'dd/MM/yyyy' }} · General service
-        </p>
+        <p class="eyebrow">{{ overview()!.businessDate | date: 'dd/MM/yyyy' }} · General service</p>
       }
       <h1 id="admin-title">Queue administration</h1>
     </header>
@@ -19,7 +17,8 @@
       <p class="error" role="alert">{{ error() }}</p>
     }
     @if (adminState(); as admin) {
-      @let counters = admin.snapshot.counters;
+      @let summary = overview()!;
+      @let counters = summary.counters;
       <dl class="summary" aria-label="Queue summary">
         <div>
           <dt>Open counters</dt>
@@ -29,7 +28,7 @@
         </div>
         <div>
           <dt>Waiting</dt>
-          <dd class="waiting">{{ admin.snapshot.waitingCount }}</dd>
+          <dd class="waiting">{{ summary.waitingCount }}</dd>
         </div>
         <div>
           <dt>Serving now</dt>
@@ -37,7 +36,7 @@
         </div>
         <div>
           <dt>Served today</dt>
-          <dd>{{ admin.snapshot.completedCount }}</dd>
+          <dd>{{ summary.completedCount }}</dd>
         </div>
       </dl>
       <div class="admin-grid">
@@ -50,6 +49,10 @@
           </div>
           <app-counter-list
             [counters]="counters"
+            [categories]="summary.categories"
+            [removableIds]="removableIds()"
+            (remove)="requestRemoval($event, removalDialog)"
+            (assign)="saveCounter($event.id, { categoryId: $event.categoryId })"
             [busy]="busy()"
             [stale]="stale()"
             (rename)="editor.open($event)"
@@ -60,9 +63,146 @@
             [busy]="busy()"
             (save)="saveCounter($event.id, { name: $event.name })"
           />
+          <dialog
+            #removalDialog
+            id="remove-counter"
+            class="removal-dialog"
+            aria-labelledby="remove-title"
+            aria-describedby="remove-description"
+            (cancel)="busy() ? $event.preventDefault() : pendingRemoval.set(null)"
+          >
+            <form (submit)="$event.preventDefault(); removeCounter(removalDialog)">
+              <h2 id="remove-title">Remove {{ pendingRemoval()?.name }}?</h2>
+              <p id="remove-description">
+                This counter will be removed from QueueDesk. Historical ticket records will be
+                preserved.
+              </p>
+              @if (removalError()) {
+                <p class="error" role="alert">{{ removalError() }}</p>
+              } @else if (stale()) {
+                <p role="alert">Reconnect before removing this counter.</p>
+              } @else if (pendingRemoval() && !mayRemove() && !busy()) {
+                <p role="alert">
+                  This counter is no longer eligible for removal. Check its status and try again.
+                </p>
+              }
+              <footer>
+                <button
+                  type="button"
+                  autofocus
+                  [disabled]="busy()"
+                  (click)="removalDialog.close(); pendingRemoval.set(null)"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="remove-confirm"
+                  [disabled]="busy() || stale() || !mayRemove()"
+                >
+                  {{ busy() ? 'Removing…' : 'Remove counter' }}
+                </button>
+              </footer>
+            </form>
+          </dialog>
+          <dialog
+            #categoryDialog
+            id="remove-category"
+            class="removal-dialog"
+            aria-labelledby="category-title"
+            aria-describedby="category-description"
+            (cancel)="busy() ? $event.preventDefault() : pendingCategory.set(null)"
+          >
+            <form (submit)="$event.preventDefault(); removeCategory(categoryDialog)">
+              <h2 id="category-title">Remove {{ pendingCategory()?.name }}?</h2>
+              <p id="category-description">
+                This category will disappear from the kiosk and counter menus. Historical ticket
+                records will be preserved.
+              </p>
+              @if (stale()) {
+                <p role="alert">Reconnect before removing this category.</p>
+              } @else if (pendingCategory() && !mayRemoveCategory()) {
+                <p role="alert">This category is now assigned or unavailable for removal.</p>
+              } @else if (categoryError()) {
+                <p class="error" role="alert">{{ categoryError() }}</p>
+              }
+              <footer>
+                <button
+                  type="button"
+                  autofocus
+                  [disabled]="busy()"
+                  (click)="categoryDialog.close(); pendingCategory.set(null)"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="remove-confirm"
+                  [disabled]="busy() || stale() || !mayRemoveCategory()"
+                >
+                  {{ busy() ? 'Removing…' : 'Remove category' }}
+                </button>
+              </footer>
+            </form>
+          </dialog>
         </section>
-        <aside aria-label="Reinstate tickets">
-          <app-reinstate-panel [count]="admin.reinstatableTickets.length">
+        <aside aria-label="Queue categories and ticket reinstatement">
+          @let categories = summary.categories;
+          <app-admin-panel class="categories" [categories]="true" [count]="categories.length">
+            @for (category of categories; track category.id) {
+              <div class="category-row">
+                <span>{{ category.name }}</span>
+                @if (category.permanent || assignedIds().has(category.id)) {
+                  <small
+                    >{{ category.permanent ? 'Default' : 'Assigned' }}
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <rect x="5" y="10" width="14" height="11" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+                  ></small>
+                } @else {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Remove ' + category.name"
+                    [disabled]="busy() || stale()"
+                    (click)="requestCategoryRemoval(category, categoryDialog)"
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+                    </svg>
+                  </button>
+                }
+              </div>
+            }
+            <form (submit)="$event.preventDefault(); addCategory()">
+              <input
+                aria-label="Category name"
+                placeholder="Category name"
+                required
+                #categoryField
+                [value]="categoryName()"
+                (input)="categoryName.set(categoryField.value)"
+                [disabled]="busy() || stale()"
+              />
+              <button [disabled]="busy() || stale() || !categoryName().trim()">+ Add</button>
+            </form>
+          </app-admin-panel>
+          <app-admin-panel class="reinstate" [count]="admin.reinstatableTickets.length">
             @for (ticket of admin.reinstatableTickets; track ticket.id) {
               <article class="ticket-row">
                 <div>
@@ -81,7 +221,7 @@
             } @empty {
               <p>No-show tickets can be reinstated within 30 minutes of cancellation.</p>
             }
-          </app-reinstate-panel>
+          </app-admin-panel>
         </aside>
       </div>
     } @else {

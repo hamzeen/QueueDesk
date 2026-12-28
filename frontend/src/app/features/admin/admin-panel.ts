@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 
 @Component({
-  selector: 'app-reinstate-panel',
+  selector: 'app-admin-panel',
   template: `
     <details>
       <summary>
@@ -16,18 +16,26 @@ import { Component, input } from '@angular/core';
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M3 4v6h6M3 10a9 9 0 1 1 0 5" />
+          @if (categories()) {
+            <path d="m3 8 4-4h10l4 4H3Zm0 5h18M3 18h18" />
+          } @else {
+            <path d="M3 4v6h6M3 10a9 9 0 1 1 0 5" />
+          }
         </svg>
         <span>
-          <strong>Reinstate tickets</strong>
+          <strong>{{ categories() ? 'Queue categories' : 'Reinstate tickets' }}</strong>
           <span role="status">
-            {{
-              count() === 0
-                ? 'No eligible tickets'
-                : count() === 1
-                  ? '1 eligible ticket'
-                  : count() + ' eligible tickets'
-            }}
+            @if (categories()) {
+              {{ count() }} {{ count() === 1 ? 'category' : 'categories' }} configured
+            } @else {
+              {{
+                count() === 0
+                  ? 'No eligible tickets'
+                  : count() === 1
+                    ? '1 eligible ticket'
+                    : count() + ' eligible tickets'
+              }}
+            }
           </span>
         </span>
         <span class="ticket-count" aria-hidden="true">{{ count() }}</span>
@@ -95,6 +103,7 @@ import { Component, input } from '@angular/core';
     }
   `,
 })
-export class ReinstatePanel {
+export class AdminPanel {
+  readonly categories = input(false);
   readonly count = input.required<number>();
 }

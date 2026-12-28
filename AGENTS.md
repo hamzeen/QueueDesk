@@ -9,7 +9,14 @@
 5. Request approval before expanding scope, changing public contracts or APIs, modifying shared schemas, or introducing new dependencies.
 6. Delegate independent review to `Reviewer`; do not modify files during review.
 7. Complete only after focused tests, lint/format checks, builds, migrations verification, and diff verification where applicable.
-8. Obtain explicit approval before merge, deployment, destructive operations, or irreversible database changes.
+8. Obtain explicit approval before merge, deployment, destructive operations, or irreversible database changes, except for local Docker deployments authorized under the section below.
+
+## Local Docker deployment
+
+- Automatically deploy every verified application fix to this project's local Docker Compose stack. The user grants standing approval for this action; no additional deployment approval is required. Deploy only after all applicable verification gates have passed. Skip deployment when the user asks to defer it or a required check fails. Report any blocker.
+- Follow the README build steps. For UI changes, rebuild Angular and sync the browser assets into Spring Boot before packaging the JAR. Rebuild and start the app with `docker compose up -d --build --no-deps app` against the existing database.
+- Verify Compose status and `/api/queue/state`, then check the affected page and confirm its served assets match the new build. Report the local URL and verification result.
+- Keep the PostgreSQL volume and data intact. Obtain separate approval for database migrations, destructive operations, and deployments outside local Compose. Git publication requires its own approval.
 
 ## Version Control
 

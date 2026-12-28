@@ -499,7 +499,7 @@ Today · General service
 ```
 
 - Summary counts from server for current business day: waiting, at counters (CALLED + SERVING), completed. Cancels excluded from completed.
-- Manage counters: list name, current status/current public ticket when assigned; Add counter, rename, enable/disable. Use compact form/modal for add/rename with validation, no deletion. Busy counter disable unavailable with reason.
+- Manage counters: list name, current status/current public ticket when assigned; Add counter, rename, enable/disable. Use compact form/modal for add/rename with validation. For confirmed admin deletion and retention rules see REQ-06 in [Queue categories](03-queue-categories.md). Busy counter disable unavailable with reason.
 - Reinstatable list: only eligible no-show cancellations from today, latest cancellation first or consistent documented order. Show original ticket, original counter, time since cancellation and time remaining. Authorized admin may view registered mobile if needed for verification, preferably masked in list with explicit reveal on detail. Reinstate action available only until backend eligibility expires.
 - Successfully reinstated ticket disappears from list and joins waiting queue; show concise success message. Expired tickets vanish without deletion. If none, show "No tickets eligible for reinstatement."
 - Password error, session expiry, unauthorized, conflict, empty state, disconnect and loading states must be handled. Do not leak secrets in error UI. Counter and ticket controls remain functional on phone/tablet/desktop.

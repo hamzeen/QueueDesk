@@ -31,8 +31,7 @@ button:disabled { opacity:.55;cursor:not-allowed; }
 .summary .waiting { color: #f6c66f; }
 .summary .serving { color: #88bfff; }
 .admin-grid { display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.85fr);gap:clamp(.75rem,2vw,1.25rem); }
-.admin-grid aside { align-self: start; min-width: 0; }
-.admin-grid aside { background:#102e54;border:1px solid #45627f;border-radius:.75rem; }
+.admin-grid aside { display: grid; gap: 1rem; align-self: start; min-width: 0; }
 .admin-grid section { min-width: 0; }
 .section-heading {
   display: flex;
@@ -61,3 +60,75 @@ button:disabled { opacity:.55;cursor:not-allowed; }
 .success { color:#9ce6c1; border:1px solid #31547d; border-radius:.55rem; background:#173458; padding:.75rem 1rem; }
 @media(max-width:900px){.admin-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.admin-shell{margin:0;padding:.75rem}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-row{grid-template-columns:1fr}.ticket-row button{width:100%;margin:0}.ticket-row span{overflow-wrap:anywhere}}
+
+.admin-grid app-admin-panel {
+  min-width: 0;
+  background: #102e54;
+  border: 1px solid #45627f;
+  border-radius: 0.75rem;
+}
+.category-row, .categories form, .category-row small {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.category-row, .categories form {
+  justify-content: space-between;
+  border-top: 1px solid #385678;
+  padding: 0.75rem 0;
+}
+.category-row span { overflow-wrap: anywhere; }
+.category-row small { color: #c1cfe0; }
+.category-row button { color: #ffaaa6; background: transparent; border: 0; }
+.categories input {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  color: white;
+  border: 1px solid #61809f;
+  border-radius: 2rem;
+  padding: 0.75rem 1rem;
+}
+.categories input::placeholder { color: #bfcee0; }
+.categories form button { border-radius: 2rem; }
+
+.removal-dialog {
+  margin: auto;
+  width: min(33rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  background: #112f51;
+  color: #eef5ff;
+  border: 1px solid #486789;
+  border-radius: 1rem;
+  box-shadow: 0 18px 55px #06142866;
+  overflow-wrap: anywhere;
+}
+.removal-dialog::backdrop {
+  background: #041630aa;
+}
+.removal-dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.removal-dialog p {
+  line-height: 1.55;
+  margin-block: 0.85rem;
+}
+.removal-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  justify-content: end;
+}
+.removal-dialog button {
+  background: transparent;
+}
+.removal-dialog .remove-confirm {
+  border-color: #c22421;
+  background: #bd201c;
+  color: #fff;
+}
+.removal-dialog .remove-confirm:enabled:hover {
+  background: #a01c18;
+}
