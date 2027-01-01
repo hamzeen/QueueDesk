@@ -1,5 +1,7 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   min-height: 100dvh;
   place-items: center;
   padding: 1rem;
@@ -8,6 +10,7 @@
 
 .sign-in {
   width: min(100%, 400px);
+  container-type: inline-size;
 }
 
 .sign-in-card {
@@ -144,6 +147,24 @@ button:focus-visible {
 
 button:disabled {
   cursor: wait;
+}
+
+@container (width < 12rem) {
+  .sign-in-card {
+    padding-inline: 5cqi;
+  }
+
+  .credential-field {
+    padding-left: 0.25rem;
+  }
+
+  input {
+    padding-inline: 0.25rem;
+  }
+
+  .visibility {
+    width: max(44px, 1.5rem);
+  }
 }
 
 .notice {

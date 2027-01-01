@@ -98,6 +98,13 @@ For a database already running 004, apply just 005. It adds a nullable retiremen
 
 The admin **Actions → Delete counter** command (`DELETE /api/admin/counters/{id}`) requires confirmation. The server rejects a busy counter, the final configured counter (open or closed), and the last counter assigned to a service with outstanding or reinstatable tickets. Queue changes reach connected browsers through `/api/queue/events`.
 
+## UI Verification
+
+```js
+cd frontend
+npm run verify:ui
+```
+
 ## Health contract
 
 `GET /api/health` returns HTTP 200 with `{"status":"UP","database":"UP"}` when a lightweight PostgreSQL query succeeds. It returns HTTP 503 with `{"status":"DOWN","database":"DOWN"}` if the database is unavailable. No credentials or database details are returned.

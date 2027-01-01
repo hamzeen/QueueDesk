@@ -42,3 +42,19 @@
 - Record exact commands and results.
 - Report skipped, unavailable, or environment-dependent verification rather than overstating completion.
 - Never treat a passing compile or build alone as sufficient behavior verification.
+- Run the full UI quality gate (`npm run verify:ui` from `frontend/`) only when explicitly requested by the user.
+
+## UI Design
+
+For any task involving UI design, implementation,
+modification or review:
+
+- Follow [ui-design](.github/skills/ui-design/SKILL.md).
+- If the agent cannot discover the skill, read the
+  file directly and follow its instructions.
+- Respect the project-level `DESIGN.md`.
+- If `DESIGN.md` does not exist, initialize it using
+  `.github/skills/ui-design/assets/DESIGN.md`.
+- Apply the design skill alongside the applicable
+  feature or defect workflow.
+- Preserve all existing approval and verification gates.
